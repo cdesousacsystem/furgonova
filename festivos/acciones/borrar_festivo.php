@@ -1,0 +1,20 @@
+<?php
+require_once "../../includes/conex.php";
+
+$conexion = $conex;
+if ($conexion->connect_error) {
+    die("Error de conexión: " . $conexion->connect_error);
+}
+mysqli_set_charset($conexion, "utf8");
+
+$id = $_REQUEST['id'];
+
+$sql=mysqli_query($conexion,"delete from festivos where id='$id' limit 1");
+
+if ($sql) {
+    echo json_encode(array('success' => true, 'message' => '¡Festivo eliminado correctamente!'));
+} else {
+    echo json_encode(array('success' => false, 'message' => '¡Ha ocurrido un error!'));
+}
+
+?>

@@ -1,0 +1,19 @@
+<?php
+require_once "../includes/conex.php";
+
+$idFuenteCaptacion = $_REQUEST["id"];
+$sql = "SELECT * FROM fuentes_captacion WHERE id = '$idFuenteCaptacion'";
+$result = $conex->query($sql);
+$row = $result->fetch_array();
+?>
+<form enctype="multipart/form-data" id="form_editar_fuente_captacion">
+    <input type="hidden" id="id_fuente_captacion" name="id_fuente_captacion" value="<?php echo $idFuenteCaptacion; ?>">
+    <div class="card p-3">
+        <div class="row">
+            <div class="col-md-12">
+                <label for="descripcion_e" class="form-label">Descripción:</label>
+                <textarea class="form-control" id="descripcion_e" name="descripcion" rows="3"><?php echo $row['descripcion']; ?></textarea>
+            </div>
+        </div>
+    </div>
+</form>

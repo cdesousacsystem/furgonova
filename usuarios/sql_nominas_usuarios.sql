@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS `nominas_usuarios` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_usuario` int(11) NOT NULL,
+  `fecha` date NOT NULL,
+  `mes` varchar(7) NOT NULL,
+  `nombre` varchar(255) NOT NULL,
+  `dni` varchar(50) NOT NULL,
+  `salario_base_extras` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `aportaciones_ss_trabajador` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `irpf_porcentaje` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `irpf_valor` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `total_deducir` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `liquido_percibido` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `aportacion_ss_empresa` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `total_ss` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `total_coste_empresa` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `creado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `actualizado_en` timestamp NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_nominas_usuarios_usuario` (`id_usuario`),
+  KEY `idx_nominas_usuarios_fecha` (`fecha`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
