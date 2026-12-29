@@ -39,16 +39,17 @@ $pestanas = [
 $navegacion = '';
 $paneles = '';
 $primera = true;
-foreach ($pestanas as $idPanel => [$texto, $archivo]) {
+foreach ($pestanas as $idPanel => $pestana) {
+    [$textoPestana, $archivoPestana] = $pestana; // Los tabs no deben reutilizar estos nombres.
     ob_start();
-    include __DIR__ . '/tabs_editar/' . $archivo;
+    include __DIR__ . '/tabs_editar/' . $archivoPestana;
     $contenido = ob_get_clean();
 
     $navegacion .= '
         <li class="nav-item" role="presentation">
             <button class="nav-link' . ($primera ? ' active' : '') . '" id="' . $idPanel . '-tab" data-bs-toggle="tab"
                     data-bs-target="#' . $idPanel . '" type="button" role="tab" aria-controls="' . $idPanel . '"
-                    aria-selected="' . ($primera ? 'true' : 'false') . '">' . $texto . '</button>
+                    aria-selected="' . ($primera ? 'true' : 'false') . '">' . $textoPestana . '</button>
         </li>';
     $paneles .= '
         <div class="tab-pane fade' . ($primera ? ' show active' : '') . ' p-3" id="' . $idPanel . '" role="tabpanel"

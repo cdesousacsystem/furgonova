@@ -1,33 +1,19 @@
 <?php require_once __DIR__ . '/../includes/auth_ajax.php';
-    require_once "../includes/conex.php";
-    if (session_status() === PHP_SESSION_NONE) { session_start(); }
+require_once __DIR__ . "/../includes/conex.php";
 
-   $id_usuario = $_SESSION['login_id'];
-   $tabla = $_GET['tabla'];
+header('Content-Type: application/json; charset=utf-8');
 
-$sql = "SELECT orden_columnas, visibilidad_columnas
-        FROM preferencias_datatable
-        WHERE id_usuario = $id_usuario AND tabla = '$tabla'";
-$res = $conex->query($sql);
+// Orden y visibilidad de las columnas de un listado que guardó el usuario.
+$idUsuario = (int)$_SESSION['login_id'];
+$tabla = mb_substr((string)($_GET['tabla'] ?? ''), 0, 50, 'UTF-8');
 
-if ($row = $res->fetch_assoc()) {
-    $orden = $row['orden_columnas'];
-    $visibilidad = $row['visibilidad_columnas'];
-}else{
-    $orden = "null";
-    $visibilidad = "null";
-}
-if($orden !== "null" && $visibilidad !== "null"){
-    echo json_encode([
-        "success" => true,
-        "orden" => $orden,
-        "visibilidad" => $visibilidad
-    ]);
+$stmt = $conex->prepare("SELECT orden_columnas, visibilidad_columnas FROM preferencias_datatable WHERE id_usuario = ? AND tabla = ?");
+$stmt->bind_param('is', $idUsuario, $tabla);
+$stmt->execute();
+$fila = $stmt->get_result()->fetch_assoc();
+
+if ($fila && $fila['orden_columnas'] !== 'null' && $fila['visibilidad_columnas'] !== 'null') {
+    echo json_encode(['success' => true, 'orden' => $fila['orden_columnas'], 'visibilidad' => $fila['visibilidad_columnas']]);
 } else {
-    echo json_encode([
-        "success" => false,
-        "message" => "No se encontraron preferencias para el usuario."
-    ]);
+    echo json_encode(['success' => false, 'message' => 'No se encontraron preferencias para el usuario.']);
 }
-
-?>

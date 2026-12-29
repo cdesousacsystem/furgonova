@@ -114,3 +114,192 @@ function documentacionEnviarArchivo(string $rutaAbsoluta): void
     readfile($rutaAbsoluta);
     exit;
 }
+
+/* ------------------------------------------------------------------------
+ * Operaciones completas de los endpoints de documentación de una ficha.
+ * Cada módulo (clientes, vehiculos...) tiene endpoints de pocas líneas que
+ * comprueban su permiso y llaman a estas funciones. El JS común está en
+ * assets/js/documentacion.js.
+ * --------------------------------------------------------------------- */
+
+function documentacionResponderJson(array $datos): void
+{
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($datos);
+    exit;
+}
+
+/** Atributo onclick con la ruta como literal JS bien escapado. */
+function documentacionOnclick(string $funcion, string $ruta): string
+{
+    return htmlspecialchars($funcion . '(' . json_encode($ruta, JSON_UNESCAPED_UNICODE) . ')', ENT_QUOTES, 'UTF-8');
+}
+
+/** HTML con la miga de pan, las carpetas y los archivos de una carpeta de la ficha. */
+function documentacionResponderListado(string $modulo, $id, $url, bool $puedeBorrar, array $carpetasIniciales): void
+{
+    $carpetaFicha = documentacionCarpetaFicha($modulo, $id);
+    $url = documentacionNormalizarRuta($url);
+    if ($carpetaFicha === null || $url === null) {
+        echo '<div class="alert alert-warning" role="alert">Ruta de documentación no válida.</div>';
+        exit;
+    }
+    documentacionCrearCarpetasIniciales($carpetaFicha, $carpetasIniciales);
+    $carpetaActual = $carpetaFicha . $url;
+    if (!is_dir($carpetaActual)) {
+        echo '<div class="alert alert-warning" role="alert">La carpeta no existe.</div>';
+        exit;
+    }
+
+    $entradas = glob($carpetaActual . '*') ?: [];
+    $carpetas = array_filter($entradas, 'is_dir');
+    $archivos = array_filter($entradas, 'is_file');
+
+    echo '<nav aria-label="breadcrumb"><ol class="breadcrumb">';
+    echo '<li class="breadcrumb-item"><a onclick="listarDirectorios(\'\')" style="cursor:pointer;">Inicio</a></li>';
+    $rutaMiga = '';
+    foreach (array_filter(explode('/', $url), 'strlen') as $miga) {
+        $rutaMiga .= $miga . '/';
+        echo '<li class="breadcrumb-item"><a onclick="' . documentacionOnclick('listarDirectorios', $rutaMiga) . '" style="cursor:pointer;">' . htmlspecialchars($miga) . '</a></li>';
+    }
+    echo '</ol></nav>';
+    echo '<input type="hidden" id="ruta_actual" value="' . htmlspecialchars($url) . '">';
+
+    if ($carpetas) {
+        echo '<ul class="list-group">';
+        foreach ($carpetas as $carpeta) {
+            $nombre = basename($carpeta);
+            $ruta = $url . $nombre . '/';
+            echo '<li onclick="' . documentacionOnclick('listarDirectorios', $ruta) . '" class="list-group-item d-flex justify-content-between align-items-center" style="cursor:pointer;">';
+            echo '<span><i class="fa fa-folder" aria-hidden="true"></i> ' . htmlspecialchars($nombre) . '</span>';
+            if ($puedeBorrar) {
+                echo '<button type="button" class="btn btn-danger btn-sm" onclick="event.stopPropagation(); ' . documentacionOnclick('borrarArchivo', $ruta) . '"><i class="fa fa-trash" aria-hidden="true"></i></button>';
+            }
+            echo '</li>';
+        }
+        echo '</ul>';
+    }
+    if ($archivos) {
+        echo '<ul class="list-group mt-3">';
+        foreach ($archivos as $archivo) {
+            $nombre = basename($archivo);
+            $ruta = $url . $nombre;
+            echo '<li class="list-group-item d-flex justify-content-between align-items-center">';
+            echo '<span><i class="fa fa-file" aria-hidden="true"></i> ' . htmlspecialchars($nombre) . '</span>';
+            echo '<div>';
+            echo '<button type="button" class="btn btn-primary btn-sm ms-2" onclick="event.stopPropagation(); ' . documentacionOnclick('descargarArchivo', $ruta) . '"><i class="fa-solid fa-download"></i></button>';
+            if ($puedeBorrar) {
+                echo ' <button type="button" class="btn btn-danger btn-sm" onclick="' . documentacionOnclick('borrarArchivo', $ruta) . '"><i class="fa fa-trash" aria-hidden="true"></i></button>';
+            }
+            echo '</div></li>';
+        }
+        echo '</ul>';
+    }
+    if (!$carpetas && !$archivos) {
+        echo '<div class="text-muted small p-2">Carpeta vacía.</div>';
+    }
+    exit;
+}
+
+function documentacionResponderCrearCarpeta(string $modulo, $id, $url, $nombre): void
+{
+    $carpetaFicha = documentacionCarpetaFicha($modulo, $id);
+    $url = documentacionNormalizarRuta($url);
+    $nombre = documentacionNombreValido($nombre);
+    if ($carpetaFicha === null || $url === null) {
+        documentacionResponderJson(['success' => false, 'message' => 'Ruta de documentación no válida.']);
+    }
+    if ($nombre === null) {
+        documentacionResponderJson(['success' => false, 'message' => 'Indique un nombre de carpeta válido.', 'url' => $url]);
+    }
+    $rutaNueva = $carpetaFicha . $url . $nombre;
+    if (file_exists($rutaNueva)) {
+        documentacionResponderJson(['success' => false, 'message' => 'Ya existe una carpeta o archivo con ese nombre.', 'url' => $url]);
+    }
+    $ok = mkdir($rutaNueva, 0775, true);
+    documentacionResponderJson(['success' => $ok, 'message' => $ok ? 'Carpeta creada correctamente.' : 'No se pudo crear la carpeta.', 'url' => $url]);
+}
+
+function documentacionResponderSubirArchivo(string $modulo, $id, $url, ?array $archivo): void
+{
+    $carpetaFicha = documentacionCarpetaFicha($modulo, $id);
+    $url = documentacionNormalizarRuta($url);
+    if ($carpetaFicha === null || $url === null) {
+        documentacionResponderJson(['success' => false, 'message' => 'Ruta de documentación no válida.']);
+    }
+    if (!$archivo || ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        documentacionResponderJson(['success' => false, 'message' => 'No se recibió ningún archivo o hubo un error en la subida.', 'url' => $url]);
+    }
+    $nombre = documentacionNombreValido($archivo['name']);
+    if ($nombre === null || !documentacionExtensionPermitida($nombre)) {
+        documentacionResponderJson([
+            'success' => false,
+            'message' => 'Tipo de archivo no permitido. Formatos admitidos: ' . implode(', ', DOCUMENTACION_EXTENSIONES) . '.',
+            'url' => $url,
+        ]);
+    }
+    $carpetaDestino = $carpetaFicha . $url;
+    if (!is_dir($carpetaDestino)) {
+        mkdir($carpetaDestino, 0775, true);
+    }
+    if (file_exists($carpetaDestino . $nombre)) {
+        documentacionResponderJson(['success' => false, 'message' => 'Ya existe un archivo con el mismo nombre.', 'url' => $url]);
+    }
+    $ok = move_uploaded_file($archivo['tmp_name'], $carpetaDestino . $nombre);
+    documentacionResponderJson(['success' => $ok, 'message' => $ok ? 'Archivo subido correctamente.' : 'Error al guardar el archivo.', 'url' => $url]);
+}
+
+/** Borra un archivo o una carpeta vacía (ruta "DNI/" o "DNI/dni.pdf"). */
+function documentacionResponderBorrar(string $modulo, $id, $ruta): void
+{
+    $carpetaFicha = documentacionCarpetaFicha($modulo, $id);
+    $ruta = documentacionNormalizarRuta($ruta, true);
+    if ($carpetaFicha === null || $ruta === null) {
+        documentacionResponderJson(['success' => false, 'message' => 'Ruta de documentación no válida.']);
+    }
+    $rutaCompleta = $carpetaFicha . $ruta;
+    $rutaPadre = documentacionNormalizarRuta(dirname($ruta) === '.' ? '' : dirname($ruta));
+
+    if (!file_exists($rutaCompleta)) {
+        documentacionResponderJson(['success' => false, 'message' => 'El archivo o la carpeta no existe.', 'url' => $rutaPadre]);
+    }
+    if (is_dir($rutaCompleta)) {
+        if (count(array_diff(scandir($rutaCompleta), ['.', '..'])) > 0) {
+            documentacionResponderJson(['success' => false, 'message' => 'No se puede eliminar la carpeta porque no está vacía.', 'url' => $rutaPadre]);
+        }
+        $ok = rmdir($rutaCompleta);
+        documentacionResponderJson(['success' => $ok, 'message' => $ok ? 'Carpeta eliminada correctamente.' : 'Error al eliminar la carpeta.', 'url' => $rutaPadre]);
+    }
+    $ok = unlink($rutaCompleta);
+    documentacionResponderJson(['success' => $ok, 'message' => $ok ? 'Archivo eliminado correctamente.' : 'Error al eliminar el archivo.', 'url' => $rutaPadre]);
+}
+
+function documentacionResponderDescarga(string $modulo, $id, $ruta): void
+{
+    $carpetaFicha = documentacionCarpetaFicha($modulo, $id);
+    $ruta = documentacionNormalizarRuta($ruta, true);
+    if ($carpetaFicha === null || $ruta === null || !is_file($carpetaFicha . $ruta)) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Documento no encontrado.';
+        exit;
+    }
+    documentacionEnviarArchivo($carpetaFicha . $ruta);
+}
+
+/** Elimina toda la documentación de una ficha (al borrar el cliente o el vehículo). */
+function documentacionBorrarCarpetaFicha(string $modulo, $id): void
+{
+    $carpeta = documentacionCarpetaFicha($modulo, $id);
+    if ($carpeta === null || !is_dir($carpeta)) {
+        return;
+    }
+    $entradas = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($carpeta, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($entradas as $entrada) {
+        $entrada->isDir() ? rmdir($entrada->getPathname()) : unlink($entrada->getPathname());
+    }
+    rmdir($carpeta);
+}

@@ -12,7 +12,7 @@ $searchTerm = isset($_GET['q']) ? $_GET['q'] : '';
 
 // Consulta para obtener las familias
 if ($searchTerm != '') {
-    $sql = "SELECT id_tipo_cliente, nombre FROM tipos_clientes WHERE nombre LIKE ?";
+    $sql = "SELECT id_tipo_cliente, nombre FROM tipos_cliente WHERE nombre LIKE ?";
     $stmt = $conexion->prepare($sql);
     $searchTerm = "%$searchTerm%";
     $stmt->bind_param("s", $searchTerm);

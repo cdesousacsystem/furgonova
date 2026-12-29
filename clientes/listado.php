@@ -113,6 +113,10 @@
     de presupuesto/factura desde el cliente se retiraron de esta pantalla en la Fase 1.
     Su versión anterior está en el commit 5842d79.
 -->
+<script>
+    var DOCUMENTACION_FICHA = {acciones: 'clientes/acciones/', parametroId: 'id_cliente', campoId: '#id_cliente'};
+</script>
+<script src="assets/js/documentacion.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/documentacion.js'); ?>"></script>
 <script src="clientes/conductores.js?v=<?php echo filemtime(__DIR__ . '/conductores.js'); ?>"></script>
 <script>
     var table = $('#tabla_clientes');
@@ -645,100 +649,6 @@
                 }, 1500);
             }
         });
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* DOCUMENTACIÓN                                                       */
-    /* ------------------------------------------------------------------ */
-    function listarDirectorios(url) {
-        return $.ajax({
-            url: 'clientes/acciones/listar_directorios.php',
-            method: 'POST',
-            data: {id_cliente: $('#id_cliente').val(), url: url, _: Date.now()},
-            success: function (response) {
-                $('#lista_directorios').html(response);
-            }
-        });
-    }
-
-    function mostrarResultadoDocumentacion(resp) {
-        Swal.fire({title: resp.message, icon: resp.success ? 'success' : 'error', confirmButtonText: 'Ok!'});
-        listarDirectorios(resp.url !== undefined && resp.url !== null ? resp.url : ($('#ruta_actual').val() || ''));
-    }
-
-    function crearDirectorio() {
-        $.ajax({
-            url: 'clientes/acciones/crear_directorio.php',
-            method: 'POST',
-            dataType: 'json',
-            data: {
-                nuevo_directorio: $('#nuevo_directorio').val(),
-                id_cliente: $('#id_cliente').val(),
-                url: $('#ruta_actual').val()
-            },
-            success: function (resp) {
-                if (resp.success) {
-                    $('#nuevo_directorio').val('');
-                }
-                mostrarResultadoDocumentacion(resp);
-            }
-        });
-    }
-
-    function crearArchivo() {
-        var archivo = $('#nuevo_archivo')[0].files[0];
-        if (!archivo) {
-            Swal.fire({title: 'Seleccione un archivo.', icon: 'error', confirmButtonText: 'Ok!'});
-            return;
-        }
-        var formData = new FormData();
-        formData.append('nuevo_archivo', archivo);
-        formData.append('id_cliente', $('#id_cliente').val());
-        formData.append('url', $('#ruta_actual').val());
-        $.ajax({
-            url: 'clientes/acciones/crear_archivo.php',
-            method: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            dataType: 'json',
-            success: function (resp) {
-                if (resp.success) {
-                    $('#nuevo_archivo').val('');
-                }
-                mostrarResultadoDocumentacion(resp);
-            }
-        });
-    }
-
-    function borrarArchivo(url) {
-        Swal.fire({
-            title: '¿Eliminar "' + url.replace(/\/$/, '').split('/').pop() + '"?',
-            text: "¡Esta acción no se puede deshacer!",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Sí, eliminar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (!result.isConfirmed) {
-                return;
-            }
-            $.ajax({
-                url: 'clientes/acciones/borrar_archivo.php',
-                method: 'POST',
-                dataType: 'json',
-                data: {id_cliente: $('#id_cliente').val(), url: url},
-                success: mostrarResultadoDocumentacion
-            });
-        });
-    }
-
-    function descargarArchivo(url) {
-        // Los documentos no son accesibles directamente: se sirven con sesión.
-        window.open('clientes/acciones/descargar_archivo.php?id_cliente=' + encodeURIComponent($('#id_cliente').val()) +
-            '&url=' + encodeURIComponent(url), '_blank');
     }
 
     /* ------------------------------------------------------------------ */

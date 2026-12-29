@@ -3,7 +3,7 @@ require_once __DIR__ . "/../../includes/conex.php";
 require_once __DIR__ . "/../../includes/clientes.php";
 requerirPermiso('crear_cliente');
 
-header('Content-Type: application/json; charset=utf-8');
+// Sin cabecera JSON: hay llamadas antiguas que hacen JSON.parse() de la respuesta.
 
 [$campos, $error] = clienteLeerFormulario($_POST);
 if ($error !== null) {

@@ -27,17 +27,7 @@ $stmt->execute();
 
 if ($stmt->affected_rows === 1) {
     // Su documentación (DNI, carnés, contratos) se elimina con él.
-    $carpeta = documentacionCarpetaFicha('clientes', $idCliente);
-    if ($carpeta !== null && is_dir($carpeta)) {
-        $entradas = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($carpeta, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($entradas as $entrada) {
-            $entrada->isDir() ? rmdir($entrada->getPathname()) : unlink($entrada->getPathname());
-        }
-        rmdir($carpeta);
-    }
+    documentacionBorrarCarpetaFicha('clientes', $idCliente);
     echo json_encode(['success' => true, 'message' => '¡Cliente eliminado correctamente!']);
 } else {
     echo json_encode(['success' => false, 'message' => 'El cliente no existe.']);

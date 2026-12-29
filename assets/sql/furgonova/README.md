@@ -10,8 +10,9 @@ Scripts para crear la BD desde cero. Se ejecutan **en este orden**:
 | `03_permisos.sql` | Permisos de la aplicación. |
 | `04_tablas_transitorias.sql` | Tablas de la clínica que el código heredado todavía consulta. Se crean vacías y se eliminarán al limpiar ese código (Fases 4 y 5). |
 | `05_clientes.sql` | Fase 1: `clientes` a InnoDB/utf8 con tipo de documento y nacionalidad, tabla `clientes_conductores` y sus permisos. Retira tablas y permisos que ya no se usan. |
+| `06_flota.sql` | Fase 2: `tipos_vehiculo` (con 4 tipos de partida), `vehiculos` y permisos del menú Flota. |
 
-Las fases siguientes añadirán sus scripts con números correlativos (`06_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
+Las fases siguientes añadirán sus scripts con números correlativos (`07_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
 
 ## Instalación
 

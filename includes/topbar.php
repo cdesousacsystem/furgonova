@@ -120,7 +120,10 @@ $badgeSolicitudes = $solicitudes > 0
                 if (comprobarPermiso('ver_clientes')) {
                     echo topbarPestana('clientes', 'fa-solid fa-user-group', 'Clientes');
                 }
-                // Fase 2-4: aquí se añadirán las pestañas Flota y Reservas.
+                if (comprobarPermiso('ver_flota')) {
+                    echo topbarPestana('flota', 'fa-solid fa-van-shuttle', 'Flota');
+                }
+                // Fase 4: aquí se añadirá la pestaña Reservas.
                 if (comprobarPermiso('ver_proveedores')) {
                     echo topbarPestana('proveedores', 'fa-solid fa-truck', 'Proveedores');
                 }
@@ -170,6 +173,22 @@ $badgeSolicitudes = $solicitudes > 0
                     comprobarPermiso('ver_submenu_clientes_listado-de-clientes') ? topbarBoton('inicio.php?page=clientes/listado', 'fa-solid fa-users', 'Listado de', 'Clientes') : '',
                 ]);
                 // Fase 5: grupo Facturación (presupuestos, cobros, deudas, facturas y rectificativas).
+                ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if (comprobarPermiso('ver_flota')): ?>
+        <div class="tab-pane" id="tab-flota" role="tabpanel" aria-labelledby="tab-flota-link" tabindex="0">
+            <div class="d-flex align-items-end p-2">
+                <?php
+                echo topbarGrupo('Vehículos', [
+                    comprobarPermiso('ver_submenu_flota_vehiculos') ? topbarBoton('inicio.php?page=vehiculos/listado', 'fa-solid fa-van-shuttle', 'Vehículos', 'de la flota') : '',
+                ]);
+                // Fase 3: grupo Mantenimiento (mantenimientos y tipos de mantenimiento).
+                echo topbarGrupo('Configuración', [
+                    comprobarPermiso('ver_submenu_flota_tipos-de-vehiculo') ? topbarBoton('inicio.php?page=tipos_vehiculo/listado', 'fa-solid fa-tags', 'Tipos de', 'vehículo') : '',
+                ]);
                 ?>
             </div>
         </div>

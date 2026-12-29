@@ -1,0 +1,9 @@
+# Documentos de vehículos (ficha técnica, permiso, seguro, ITV, fotos): sin acceso directo.
+# Se descargan con vehiculos/acciones/descargar_archivo.php, que exige sesión y permiso.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

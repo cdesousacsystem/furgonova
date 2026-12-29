@@ -1,28 +1,26 @@
 <?php require_once __DIR__ . '/../includes/auth_ajax.php';
-    require_once "../includes/conex.php";
-    if (session_status() === PHP_SESSION_NONE) { session_start(); }
+require_once __DIR__ . "/../includes/conex.php";
 
-    $id_usuario = $_SESSION['login_id'];   // AJUSTA A TU SISTEMA
-    $tabla = $_POST['tabla'] ?? '';
+// Sin cabecera JSON: hay llamadas antiguas que hacen JSON.parse() de la respuesta.
 
-    $orden = $_POST['orden'] ?? '[]';
-    $visibilidad = $_POST['visibilidad'] ?? '[]';
-    //capturamos
+$idUsuario = (int)$_SESSION['login_id'];
+$tabla = mb_substr((string)($_POST['tabla'] ?? ''), 0, 50, 'UTF-8');
+$orden = json_decode((string)($_POST['orden'] ?? ''), true);
+$visibilidad = json_decode((string)($_POST['visibilidad'] ?? ''), true);
 
-    // Si ya existe registro → update, si no → insert
-    $sql = "INSERT INTO preferencias_datatable (id_usuario, tabla, orden_columnas, visibilidad_columnas)
-            VALUES ($id_usuario, '$tabla', '$orden', '$visibilidad')
-            ON DUPLICATE KEY UPDATE
-                orden_columnas = VALUES(orden_columnas),
-                visibilidad_columnas = VALUES(visibilidad_columnas)";
-    $ejecutarConsulta = $conex->query($sql);
-    
-    // echo $stmt->error;
-    //echo de la consulta ejecutada
-    if ($ejecutarConsulta) { 
-        echo json_encode(["success" => true, "message" => "Preferencias actualizadas correctamente."]);
-    } else {
-        echo json_encode(["success" => false, "message" => "Error al actualizar las preferencias."]);
-    }
+// Solo se guardan listas: orden = índices de columna, visibilidad = booleanos.
+if ($tabla === '' || !is_array($orden) || !is_array($visibilidad)) {
+    echo json_encode(['success' => false, 'message' => 'Preferencias no válidas.']);
+    exit;
+}
+$orden = json_encode(array_map('intval', array_values($orden)));
+$visibilidad = json_encode(array_map('boolval', array_values($visibilidad)));
 
-?>
+$stmt = $conex->prepare(
+    "INSERT INTO preferencias_datatable (id_usuario, tabla, orden_columnas, visibilidad_columnas)
+     VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE orden_columnas = VALUES(orden_columnas), visibilidad_columnas = VALUES(visibilidad_columnas)"
+);
+$stmt->bind_param('isss', $idUsuario, $tabla, $orden, $visibilidad);
+$ok = $stmt->execute();
+echo json_encode(['success' => $ok, 'message' => $ok ? 'Preferencias actualizadas correctamente.' : 'Error al actualizar las preferencias.']);
