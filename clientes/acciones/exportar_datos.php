@@ -1,6 +1,7 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+requerirPermiso('crear_cliente');
 header('Content-Type: text/csv; charset=utf-8');
-header('Content-Disposition: attachment; filename=pacientes_exportados.csv');
+header('Content-Disposition: attachment; filename=clientes_exportados.csv');
 require_once "../../includes/conex.php";
 
 $conexion = new mysqli(BD_HOST, BD_USER, BD_PSW, BD_NAME);

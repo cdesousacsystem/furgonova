@@ -140,29 +140,6 @@ CREATE TABLE IF NOT EXISTS `clientes` (
   `pagos_pendientes` float(10,2) NOT NULL,
   PRIMARY KEY (`codigo_cliente`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1;
-CREATE TABLE IF NOT EXISTS `contactos_cli` (
-  `id_contacto` int(10) NOT NULL AUTO_INCREMENT,
-  `codigo_cliente` varchar(10) NOT NULL,
-  `nombre_contacto` varchar(100) NOT NULL,
-  `telefono_contacto` varchar(15) NOT NULL,
-  `correo_contacto` varchar(100) NOT NULL,
-  PRIMARY KEY (`id_contacto`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
-CREATE TABLE IF NOT EXISTS `clientes_familias` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `codigo_cliente` int(11) NOT NULL,
-  `id_familia` int(11) NOT NULL,
-  `dto` float(10,2) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
-CREATE TABLE IF NOT EXISTS `clientes_articulos` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `codigo_cliente` int(11) NOT NULL,
-  `id_articulo` int(11) NOT NULL,
-  `dto` float(10,2) NOT NULL,
-  `dto_valor` float(10,2) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 CREATE TABLE IF NOT EXISTS `familias` (
   `id_familia` int(5) NOT NULL AUTO_INCREMENT,
   `nombre` varchar(255) NOT NULL,

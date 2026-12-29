@@ -4,6 +4,7 @@ includes/config.php
 # Datos subidos por los usuarios
 */documentacion/*
 !*/documentacion/.gitkeep
+!*/documentacion/.htaccess
 usuarios/img_usu/*
 !usuarios/img_usu/.gitkeep
 certificado/

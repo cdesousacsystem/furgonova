@@ -1,29 +1,31 @@
-<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><!-- listamos todas las carpetas de la carpeta documentación cuyo nombre sea igual que el id_cliente -->
-<div class="d-flex justify-content-end mb-2">
-    <button type="button" class="btn btn-sm btn-outline-primary" onclick="actualizarListadoFichaPaciente('documentacion', this)">
-        <i class="fa-solid fa-rotate"></i> Actualizar
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+// Incluido desde clientes/body_editar_cliente.php. Carpetas de clientes/documentacion/<id>/
+// (al abrirla por primera vez se crean DNI, CARNET y CONTRATOS).
+// Los campos no llevan "name": están dentro de #form_editar_cliente.
+?>
+<div class="d-flex justify-content-between align-items-start mb-2 gap-2 flex-wrap">
+    <div class="row g-1 flex-grow-1">
+        <?php if (comprobarPermiso('crear_directorio')): ?>
+            <div class="col-md-4 d-flex">
+                <input type="text" id="nuevo_directorio" class="form-control form-control-sm" placeholder="Nombre de la nueva carpeta">
+                <button type="button" class="btn btn-primary btn-sm ms-1" onclick="crearDirectorio()" title="Crear carpeta">
+                    <i class="fa fa-folder-plus" aria-hidden="true"></i>
+                </button>
+            </div>
+        <?php endif; ?>
+        <?php if (comprobarPermiso('crear_archivo')): ?>
+            <div class="col-md-5 d-flex">
+                <input type="file" id="nuevo_archivo" class="form-control form-control-sm"
+                       accept="<?= '.' . implode(',.', DOCUMENTACION_EXTENSIONES) ?>">
+                <button type="button" class="btn btn-primary btn-sm ms-1" onclick="crearArchivo()" title="Subir archivo">
+                    <i class="fa-solid fa-file-circle-plus"></i>
+                </button>
+            </div>
+        <?php endif; ?>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-primary" onclick="actualizarListadoFichaCliente('documentacion', this)" title="Actualizar">
+        <i class="fa-solid fa-rotate"></i>
     </button>
 </div>
-<form enctype="multipart/form-data" id="form_crear_directorio">
-    <div class="row">
-        <?php if (comprobarPermiso('crear_directorio')):?>
-            <div class="col-md-3 mb-1" style="padding-right: 0;">
-                <input type="text" id="nuevo_directorio" name="nuevo_directorio" class="form-control form-control-sm" placeholder="Nombre del nuevo directorio" required />
-            </div>
-        <div class="col-md-1 mb-1" style="padding-left: 0;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="crearDirectorio()"><i class="fa fa-folder-plus" aria-hidden="true"></i></button>
-        </div>
-        <?php endif;?>
-        <?php if (comprobarPermiso('crear_archivo')):?>
-            <div class="col-md-3 mb-1" style="padding-right: 0;">
-                <input type="file" id="nuevo_archivo" name="nuevo_archivo" class="form-control form-control-sm" placeholder="Arrastre o seleccione el archivo" required />
-            </div>
-            <div class="col-md-1 mb-1" style="padding-left: 0;">
-                <button type="button" class="btn btn-primary btn-sm" onclick="crearArchivo()"><i class="fa-solid fa-file-circle-plus"></i></button>
-            </div>
-        <?php endif;?>
-    </div>
-</form>
-
-<hr>
-    <div id="lista_directorios"></div>
+<hr class="my-2">
+<div id="lista_directorios"></div>

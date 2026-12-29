@@ -8,15 +8,16 @@ Scripts para crear la BD desde cero. Se ejecutan **en este orden**:
 | `01_datos_referencia.sql` | Provincias, municipios y formas de pago (códigos Facturae). |
 | `02_datos_base.sql` | Empresa (`generales`), roles, usuario `admin` y catálogos de entorno. |
 | `03_permisos.sql` | Permisos de la aplicación. |
-| `04_tablas_transitorias.sql` | Tablas de la clínica que el código heredado todavía consulta. Se crean vacías y se eliminarán al limpiar ese código (Fases 1 y 5). |
+| `04_tablas_transitorias.sql` | Tablas de la clínica que el código heredado todavía consulta. Se crean vacías y se eliminarán al limpiar ese código (Fases 4 y 5). |
+| `05_clientes.sql` | Fase 1: `clientes` a InnoDB/utf8 con tipo de documento y nacionalidad, tabla `clientes_conductores` y sus permisos. Retira tablas y permisos que ya no se usan. |
 
-Las fases siguientes añadirán sus scripts con números correlativos (`05_…`).
+Las fases siguientes añadirán sus scripts con números correlativos (`06_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
 
 ## Instalación
 
 ```sh
 mysql -uroot -p -e "CREATE DATABASE furgonova CHARACTER SET utf8 COLLATE utf8_general_ci;"
-for f in 00_estructura.sql 01_datos_referencia.sql 02_datos_base.sql 03_permisos.sql 04_tablas_transitorias.sql; do
+for f in 0*.sql; do
   mysql -uroot -p --default-character-set=utf8 furgonova < "$f"
 done
 ```

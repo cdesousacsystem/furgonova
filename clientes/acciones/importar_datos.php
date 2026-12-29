@@ -1,4 +1,5 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+requerirPermiso('crear_cliente');
 require_once "../../includes/conex.php";
 require_once "../../includes/funciones.php";
 
@@ -49,6 +50,10 @@ while (($data = fgetcsv($handle, 0, ';')) !== false) {
         $email = strtolower(trim($email));
         $telefono = preg_replace('/\D/', '', $telefono);
         $movil = preg_replace('/\D/', '', $movil);
+        // Fecha de nacimiento vacía o no válida => NULL (la columna admite nulos desde 05_clientes.sql)
+        $fechaNacimientoSql = preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$fecha_nacimiento)) && trim($fecha_nacimiento) !== '0000-00-00'
+            ? "'" . $conexion->real_escape_string(trim($fecha_nacimiento)) . "'"
+            : 'NULL';
 
         $existe = false;
 
@@ -80,7 +85,7 @@ while (($data = fgetcsv($handle, 0, ';')) !== false) {
                 '".$conexion->real_escape_string($bloquear_ventas)."',
                 '".$conexion->real_escape_string($preferencia_contacto)."',
                 '".$conexion->real_escape_string($fuente_captacion)."',
-                '".$conexion->real_escape_string($fecha_nacimiento)."',
+                $fechaNacimientoSql,
                 '".$conexion->real_escape_string($edad)."'
             )";
 
@@ -106,7 +111,7 @@ while (($data = fgetcsv($handle, 0, ';')) !== false) {
                 bloquear_ventas='".$conexion->real_escape_string($bloquear_ventas)."',
                 preferencia_contacto='".$conexion->real_escape_string($preferencia_contacto)."',
                 fuente_captacion='".$conexion->real_escape_string($fuente_captacion)."',
-                fecha_nacimiento='".$conexion->real_escape_string($fecha_nacimiento)."',
+                fecha_nacimiento=$fechaNacimientoSql,
                 edad='".$conexion->real_escape_string($edad)."'
                 WHERE codigo_cliente='".$conexion->real_escape_string($codigo_cliente)."'";
 

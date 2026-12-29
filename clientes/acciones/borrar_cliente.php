@@ -1,23 +1,44 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
-require_once "../../includes/conex.php";
+require_once __DIR__ . "/../../includes/conex.php";
+require_once __DIR__ . "/../../includes/documentacion.php";
+requerirPermiso('borrar_cliente');
 
-$conexion = new mysqli(BD_HOST, BD_USER, BD_PSW, BD_NAME);
-if ($conexion->connect_error) {
-    die("Error de conexión: " . $conexion->connect_error);
+header('Content-Type: application/json; charset=utf-8');
+
+$idCliente = (int)($_POST['id_cliente'] ?? 0);
+
+// Un cliente con documentos de venta no se borra (se conservan por obligación fiscal).
+// TODO Fase 4: tampoco si tiene reservas.
+foreach (['presupuestos' => 'presupuestos', 'facturas' => 'facturas', 'cobros' => 'cobros'] as $tabla => $descripcion) {
+    $stmt = $conex->prepare("SELECT 1 FROM `$tabla` WHERE codigo_cliente = ? LIMIT 1");
+    $codigo = (string)$idCliente; // en estas tablas codigo_cliente es varchar
+    $stmt->bind_param('s', $codigo);
+    $stmt->execute();
+    if ($stmt->get_result()->fetch_row()) {
+        echo json_encode(['success' => false, 'message' => "No se puede borrar: el cliente tiene $descripcion."]);
+        exit;
+    }
 }
-mysqli_set_charset($conexion, "utf8");
 
-$idCliente = $_REQUEST['id_cliente'];
+// Los conductores se borran en cascada (FK de clientes_conductores).
+$stmt = $conex->prepare("DELETE FROM clientes WHERE codigo_cliente = ? LIMIT 1");
+$stmt->bind_param('i', $idCliente);
+$stmt->execute();
 
-$sql = mysqli_query($conexion, "delete from clientes where codigo_cliente='$idCliente' limit 1");
-$sqlContactos = mysqli_query($conexion, "delete from contactos_cli where codigo_cliente='$idCliente'");
-$sqlDtoFam = mysqli_query($conexion, "delete from clientes_familias where codigo_cliente='$idCliente'");
-$sqlDtoArt = mysqli_query($conexion, "delete from clientes_articulos where codigo_cliente='$idCliente'");
-
-if ($sql) {
-    echo json_encode(array('success' => true, 'message' => '¡Cliente eliminado correctamente!'));
+if ($stmt->affected_rows === 1) {
+    // Su documentación (DNI, carnés, contratos) se elimina con él.
+    $carpeta = documentacionCarpetaFicha('clientes', $idCliente);
+    if ($carpeta !== null && is_dir($carpeta)) {
+        $entradas = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($carpeta, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($entradas as $entrada) {
+            $entrada->isDir() ? rmdir($entrada->getPathname()) : unlink($entrada->getPathname());
+        }
+        rmdir($carpeta);
+    }
+    echo json_encode(['success' => true, 'message' => '¡Cliente eliminado correctamente!']);
 } else {
-    echo json_encode(array('success' => false, 'message' => '¡Ha ocurrido un error!'));
+    echo json_encode(['success' => false, 'message' => 'El cliente no existe.']);
 }
-
-?>

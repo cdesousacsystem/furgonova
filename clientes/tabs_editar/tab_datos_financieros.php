@@ -1,34 +1,26 @@
-<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><div class="row mb-3">
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+// Incluido desde clientes/body_editar_cliente.php: usa $row, $formasPago y h().
+?>
+<div class="row mb-3">
     <div class="col-md-4 mb-3">
         <label for="forma_pago_e" class="form-label">Forma de pago:</label>
-        <select class="form-select" id="forma_pago_e" name="forma_pago">
+        <select class="form-select form-select-sm" id="forma_pago_e" name="forma_pago">
             <option value="">SIN ASIGNAR</option>
-            <?php
-            while ($fila = $resultadoFp->fetch_assoc()) {
-                $selected = "";
-                if ($fila["forma_pago"] == $row['forma_pago']) {
-                    $selected = "selected";
-                }
-                echo "<option value='" . $fila["forma_pago"] . "' $selected>" . $fila["nombre"] . "</option>";
-            }
-            ?>
+            <?php foreach ($formasPago as $formaPago): ?>
+                <option value="<?= h($formaPago['forma_pago']) ?>" <?= $formaPago['forma_pago'] === $row['forma_pago'] ? 'selected' : '' ?>>
+                    <?= h($formaPago['nombre']) ?>
+                </option>
+            <?php endforeach; ?>
         </select>
     </div>
     <div class="col-md-4 mb-3">
-        <label for="n_cuenta_e" class="form-label">Nº de cuenta:</label>
-        <div style="display: flex; gap: 5px">
-            <input type="text" class="form-control" name="banco1" size="4" maxlength="4"
-                    style="width: 60px;" id="n_cuenta_e" value="<?php echo $banco1; ?>">
-            <input type="text" class="form-control" name="banco2" size="4" maxlength="4"
-                    style="width: 60px;" value="<?php echo $banco2; ?>">
-            <input type="text" class="form-control" name="banco3" size="2" maxlength="2"
-                    style="width: 45px;" value="<?php echo $banco3; ?>">
-            <input type="text" class="form-control" name="banco4" size="10" maxlength="10"
-                    value="<?php echo $banco4; ?>">
-        </div>
+        <label for="iban_e" class="form-label">IBAN:</label>
+        <input type="text" class="form-control form-control-sm" id="iban_e" name="iban" maxlength="42"
+               placeholder="ES00 0000 0000 0000 0000 0000" value="<?= h(trim(chunk_split($row['cc'], 4, ' '))) ?>">
     </div>
     <div class="col-md-4 mb-3">
         <label for="nom_banco_e" class="form-label">Banco:</label>
-        <input type="text" class="form-control" id="nom_banco_e" name="nom_banco" value="<?php echo $row['banco']; ?>">
+        <input type="text" class="form-control form-control-sm" id="nom_banco_e" name="nom_banco" maxlength="50"
+               value="<?= h($row['banco']) ?>">
     </div>
 </div>

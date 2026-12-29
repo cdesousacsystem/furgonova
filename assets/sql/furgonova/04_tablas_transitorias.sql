@@ -1,6 +1,6 @@
 -- Furgonova: tablas de la clinica que el codigo heredado aun consulta.
 -- Se crean VACIAS para que no fallen las consultas (PHP 8.2 lanza excepcion si falta una tabla).
--- Se eliminan cuando se limpia ese codigo: Fase 1 (clientes) y Fase 5 (facturacion).
+-- Se eliminan cuando se limpia ese codigo. Fase 1 ya retiro 4 (ver 05_clientes.sql); el resto, Fases 4 y 5.
 SET NAMES utf8;
 
 CREATE TABLE IF NOT EXISTS `citas` (
@@ -73,13 +73,6 @@ CREATE TABLE IF NOT EXISTS `clientes_bonos` (
   `cobrado` varchar(1) NOT NULL DEFAULT 'n',
   `id_cobro` int(11) NOT NULL DEFAULT '0',
   `fecha_asignacion` date DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
-CREATE TABLE IF NOT EXISTS `clientes_bonos_detalles` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `id_bono` int(11) NOT NULL,
-  `fecha` date NOT NULL,
-  `id_cita` int(11) NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS `planes_tratamiento` (
@@ -238,13 +231,6 @@ CREATE TABLE IF NOT EXISTS `especialidades` (
   `duracion` int(11) NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
-CREATE TABLE IF NOT EXISTS `sub_especialidades` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `id_especialidad` int(11) NOT NULL,
-  `nombre` varchar(255) NOT NULL,
-  `descripcion` varchar(255) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS `volantes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `numero_volante` varchar(255) NOT NULL,
@@ -258,19 +244,6 @@ CREATE TABLE IF NOT EXISTS `volantes` (
   `sesiones_enviadas` int(11) NOT NULL,
   `facturado` varchar(1) NOT NULL,
   `fecha_caducidad` date DEFAULT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
-CREATE TABLE IF NOT EXISTS `companias` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `nombre` varchar(255) NOT NULL,
-  `descripcion` varchar(255) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
-CREATE TABLE IF NOT EXISTS `clientes_volantes_detalles` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `id_volante` int(11) NOT NULL,
-  `fecha` date NOT NULL,
-  `id_cita` int(11) NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
 

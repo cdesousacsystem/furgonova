@@ -21,7 +21,7 @@
     <div class="col-md-12 mt-2">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h6 class="mb-0">Origen de la deuda</h6>
-            <button type="button" class="btn btn-sm btn-outline-primary" onclick="actualizarListadoFichaPaciente('deudas', this)">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="actualizarListadoFichaCliente('deudas', this)">
                 <i class="fa fa-rotate"></i> Actualizar
             </button>
         </div>
