@@ -1,5 +1,5 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename=cobros_exportados.csv');
 

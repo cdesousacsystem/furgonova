@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 // //alerta de errores
 // ini_set('display_errors', 1);
 // ini_set('display_startup_errors', 1);

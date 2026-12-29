@@ -1,4 +1,4 @@
-<form enctype="multipart/form-data" id="form_crear_festivo">
+<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><form enctype="multipart/form-data" id="form_crear_festivo">
     <div class="card p-3">
         <div class="row">
             <div class="col-md-4">

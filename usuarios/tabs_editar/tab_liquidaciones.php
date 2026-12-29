@@ -1,4 +1,4 @@
-<div class="d-flex justify-content-between align-items-center mb-2">
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><div class="d-flex justify-content-between align-items-center mb-2">
     <h6 class="mb-0">Liquidaciones</h6>
     <button type="button" class="btn btn-primary btn-sm" onclick="crearNominaUsuario()">
         <i class="fa-solid fa-plus"></i>&nbsp;Anadir

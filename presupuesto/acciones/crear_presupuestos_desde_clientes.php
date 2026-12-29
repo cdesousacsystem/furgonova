@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 //control errores
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 include(__DIR__ . "/../../includes/conex.php");
 $cliente = $_REQUEST['codigo_cliente'];
 $sqlc = "select * from clientes where codigo_cliente='$cliente'";

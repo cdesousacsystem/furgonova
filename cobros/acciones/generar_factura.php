@@ -1,5 +1,5 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once __DIR__ . "/../../includes/conex.php";
 require_once __DIR__ . "/../../includes/deudas_clientes.php";
 

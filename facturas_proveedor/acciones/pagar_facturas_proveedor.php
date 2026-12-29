@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . '/../../includes/conex.php';
 if (!isset($_POST['ids'])) {
     echo json_encode(['success' => false, 'error' => 'No se han proporcionado facturas para pagar.']);

@@ -1,6 +1,6 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once __DIR__ . '/../../includes/conex.php';
 require_once __DIR__ . '/../../includes/funciones.php';
 require_once __DIR__ . '/../../includes/saldo_pagos_cliente.php';
@@ -39,7 +39,7 @@ $idGeneral = (int)($_SESSION['id_general'] ?? 0);
 $csrf = $_SESSION['csrf_pagos_cliente'] ?? '';
 $token = $_POST['csrf'] ?? '';
 if (!$idUsuario || !$idGeneral || !$csrf || !is_string($token) || !hash_equals($csrf, $token)
-    || !comprobarPermiso('ver_submenu_pacientes_listado-de-pacientes')) {
+    || !comprobarPermiso('ver_submenu_clientes_listado-de-clientes')) {
     responderCobroCliente(['message' => 'No tienes permiso para registrar este pago.'], 403);
     return;
 }

@@ -1,4 +1,4 @@
-<form enctype="multipart/form-data" id="form_crear_factura_proveedor">
+<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><form enctype="multipart/form-data" id="form_crear_factura_proveedor">
     <input type="hidden" name="id_factura_proveedor" id="id_factura_proveedor">
     <div class="card p-3">
         <!-- Identificación y fechas -->

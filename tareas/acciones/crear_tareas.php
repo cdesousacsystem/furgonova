@@ -1,9 +1,9 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 //activar los errores
 // error_reporting(E_ALL);
 // ini_set('display_errors', 1);
 require_once "../../includes/conex.php";
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 $nombre = $_REQUEST["nombre"];
 $fecha_ini = $_REQUEST["fecha_ini"];

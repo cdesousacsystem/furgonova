@@ -1,5 +1,5 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 header('Content-Type: text/html; charset=ISO-8859-1');
 require("../../includes/conex.php");
 require("../../includes/funciones.php");

@@ -1,4 +1,4 @@
-<!-- listamos todas las carpetas de la carpeta documentación cuyo nombre sea igual que el id_cliente -->
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><!-- listamos todas las carpetas de la carpeta documentación cuyo nombre sea igual que el id_cliente -->
 <div class="d-flex justify-content-end mb-2">
     <button type="button" class="btn btn-sm btn-outline-primary" onclick="actualizarListadoFichaPaciente('documentacion', this)">
         <i class="fa-solid fa-rotate"></i> Actualizar

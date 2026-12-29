@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
     $nuevoDirectorio = trim($_POST['nuevo_directorio']);
     $idCliente = trim($_POST['id_cliente']);
     $rutaActual = isset($_POST['url']) ? trim($_POST['url']) : '';

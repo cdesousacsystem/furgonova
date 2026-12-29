@@ -1,4 +1,4 @@
-<div class="d-flex justify-content-end mb-2">
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><div class="d-flex justify-content-end mb-2">
     <button type="button" class="btn btn-sm btn-outline-primary" onclick="actualizarListadoFichaPaciente('ventas', this)">
         <i class="fa-solid fa-rotate"></i> Actualizar
     </button>

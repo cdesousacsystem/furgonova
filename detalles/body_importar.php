@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 $tipo = $_REQUEST['tipo'];
 $id_documento = isset($_REQUEST['id_documento']) ? $_REQUEST['id_documento'] : 0;
 ?>

@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 $idProveedor = trim($_POST['id_proveedor']);
 $rutaActual = isset($_POST['url']) ? trim($_POST['url']) : '';
 $carpetaProveedor = '../documentacion/' . $idProveedor . '/' . $rutaActual;

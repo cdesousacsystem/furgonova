@@ -1,4 +1,4 @@
-<div class="row">
+<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><div class="row">
     <div class="col-md-12">
         <div class="card p-3">
             <h5 class="card-title">Gestión de cobros</h5>

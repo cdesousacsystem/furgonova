@@ -1,11 +1,11 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/../includes/conex.php';
 require_once __DIR__ . '/../includes/funciones.php';
 
-if (empty($_SESSION['login_id']) || !comprobarPermiso('ver_submenu_pacientes_listado-de-pacientes') || !comprobarPermiso('editar_cobro')) {
+if (empty($_SESSION['login_id']) || !comprobarPermiso('ver_submenu_clientes_listado-de-clientes') || !comprobarPermiso('editar_cobro')) {
     echo '<div class="alert alert-danger m-3">No tienes permiso para editar pagos.</div>';
     return;
 }

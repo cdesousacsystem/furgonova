@@ -1,5 +1,5 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 ?>
 <button class="btn btn-outline-dark mb-1" onclick="location.href='inicio.php'"><i
             class="fa-solid fa-backward"></i> Volver

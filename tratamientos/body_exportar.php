@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 require_once "../includes/conex.php";
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 if ($conex->connect_error) {
     die("Error de conexión: " . $conex->connect_error);

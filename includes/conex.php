@@ -1,13 +1,6 @@
 <?php
-define("BD_HOST","localhost");
-define("BD_USER","root");
-define("BD_PSW","printer2010");
-define("BD_NAME","clinica_alejandro");
-
-//define("BD_HOST","localhost");
-//define("BD_USER","admin_clinica_alejandro");
-//define("BD_PSW","QJ2t@Rykyo@3fdg2");
-//define("BD_NAME","clinica_alejandro");
+// La configuración (BD, SMTP, marca) vive en includes/config.php, que no se versiona.
+require_once __DIR__ . '/config_loader.php';
 
 $conex = mysqli_connect(BD_HOST, BD_USER, BD_PSW, BD_NAME);
 

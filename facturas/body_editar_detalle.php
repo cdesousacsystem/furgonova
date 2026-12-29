@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 $detalle_id = $_REQUEST['detalle_id'];
 $index = $_REQUEST['index'];
 //obtenemos los datos del detalle mediante su id

@@ -1,6 +1,6 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 error_reporting(E_ALL);
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once "../includes/conex.php";
 require_once "../includes/funciones.php";
 

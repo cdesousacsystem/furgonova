@@ -1,4 +1,4 @@
-﻿<div class="modal" id="modal_insertar_detalle_e" tabindex="-1" aria-labelledby="exampleModalLabel"
+﻿<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><div class="modal" id="modal_insertar_detalle_e" tabindex="-1" aria-labelledby="exampleModalLabel"
      aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false"
      style="background-color: rgba(255,255,255,0.8)">
     <div class="modal-dialog modal-xl">

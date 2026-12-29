@@ -1,4 +1,4 @@
-<div class="row">
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><div class="row">
     <div class="col-md-12 mb-3">
         <button class="btn btn-primary"
                 onclick="cargarDatosCliente(event, '<?php echo $row['nombre'] . ' '  . $row['apellidos']; ?>', '<?php echo $row['cif']; ?>', '<?php echo $row['telefono']; ?>', '<?php echo $row['cp']; ?>', '<?php echo $row['direccion']; ?>', '<?php echo $row['poblacion']; ?>', '<?php echo $row['provincia']; ?>')">

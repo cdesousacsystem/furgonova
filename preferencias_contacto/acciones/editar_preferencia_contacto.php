@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once "../../includes/conex.php";
 
 $idPreferenciaContacto = $_REQUEST["id_preferencia_contacto"];

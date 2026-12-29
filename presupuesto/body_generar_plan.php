@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 require_once "../includes/conex.php";
 if ($conex->connect_error) {
     die("Error de conexión: " . $conex->connect_error);

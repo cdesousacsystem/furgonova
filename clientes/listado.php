@@ -2014,13 +2014,11 @@
                     renderVolantes(id);
 	                    cargarHistorialClinico();
 	                    cargarHistorialCitas();
-	                    cargarConsentimientos();
 	                    cargarDeudasPaciente();
 	                    window.onfocus = function () {
 	                        renderBonos(id);
 	                        renderVolantes(id);
 	                        cargarHistorialClinico();
-	                        cargarConsentimientos();
 	                        cargarDeudasPaciente();
 	                    }
 	                }

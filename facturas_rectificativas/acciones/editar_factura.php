@@ -1,9 +1,9 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 function swapCommasAndDots($value) {
     $value = str_replace(',', '', $value);
     return $value;
 }
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once __DIR__ . "/../../includes/conex.php";
 require_once __DIR__ . "/../../includes/funciones.php";
 //control de errores

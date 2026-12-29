@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once "../../includes/conex.php";
 
 $conexion = new mysqli(BD_HOST, BD_USER, BD_PSW, BD_NAME);

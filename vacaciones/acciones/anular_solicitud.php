@@ -1,9 +1,10 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once "../../includes/conex.php";
 require_once "../../includes/funciones.php";
 // Load Composer's autoloader
 require '../../vendor/autoload.php';
+require_once '../../includes/mailer.php';
 
 // Import PHPMailer classes into the global namespace
 use PHPMailer\PHPMailer\PHPMailer;
@@ -53,17 +54,7 @@ if ($sql) {
 function enviarNotificacionAnulacionAceptada($email, $mail, $nombre)
 {
     try {
-        $mail->isSMTP();
-
-        $mail->Host = 'clinicagimenezcapataz.com';
-        $mail->SMTPAuth = true;
-        $mail->Username = "direccion@clinicagimenezcapataz.com";
-        $mail->Password = "^2q6B94kz";
-
-        $mail->SMTPSecure = 'ssl';
-        $mail->Port = 465;
-
-        $mail->setFrom( "direccion@clinicagimenezcapataz.com");
+        configurarSmtp($mail);
         $mail->addAddress($email);
 
         $mail->isHTML(true);

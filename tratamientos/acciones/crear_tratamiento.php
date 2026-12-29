@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/conex.php";
 
 $descripcion = $_REQUEST["descripcion"];

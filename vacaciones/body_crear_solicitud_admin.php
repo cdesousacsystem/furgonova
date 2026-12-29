@@ -1,4 +1,4 @@
-<form enctype="multipart/form-data" id="form_crear_solicitud">
+<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><form enctype="multipart/form-data" id="form_crear_solicitud">
     <input type="hidden" id="dias_seleccionados_input" name="dias_seleccionados">
     <div class="card p-3">
         <div class="row">

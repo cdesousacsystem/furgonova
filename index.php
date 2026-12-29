@@ -1,5 +1,6 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
+require_once __DIR__ . "/includes/config_loader.php";
 
 // Función para verificar si la sesión está iniciada
 function check_session()
@@ -38,13 +39,13 @@ if (check_session()) {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Inicio Sesión</title>
-    <link rel="icon" href="img/favicoclinica.png" type="image/png">
+    <title><?php echo htmlspecialchars(APP_NOMBRE); ?> - Inicio de sesión</title>
+    <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
         /* ============================================
-           FUTURISTIC LOGIN - CSYSTEM PRO
-           Color Scheme: Gold #D4AF37, Black #0a0a0a, White #ffffff
+           PANTALLA DE ACCESO
+           Colores de marca: naranja #f28c28 sobre azul #0b3d91 (las variables conservan el nombre "gold")
         ============================================ */
         
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
@@ -56,10 +57,10 @@ if (check_session()) {
         }
         
         :root {
-            --primary-gold: #D4AF37;
-            --light-gold: #E8C547;
-            --dark-gold: #B8960C;
-            --accent-gold: #C9A227;
+            --primary-gold: #f28c28;
+            --light-gold: #ffad5c;
+            --dark-gold: #d06d10;
+            --accent-gold: #e57e1c;
             --black: #0a0a0a;
             --dark-gray: #141414;
             --mid-gray: #1e1e1e;
@@ -86,7 +87,7 @@ if (check_session()) {
             left: 0;
             width: 100%;
             height: 100%;
-            background: url('img/fondo_login.png') center center / cover no-repeat;
+            background: radial-gradient(circle at 25% 20%, #1d5bc4 0%, #0b3d91 40%, #061f4d 100%);
             z-index: -3;
         }
         
@@ -214,10 +215,10 @@ if (check_session()) {
             position: relative;
             overflow: hidden;
             backdrop-filter: blur(25px);
-            border: 1px solid rgba(212, 175, 55, 0.25);
+            border: 1px solid rgba(242, 140, 40, 0.25);
             box-shadow: 
                 0 0 50px rgba(0, 0, 0, 0.5),
-                0 0 30px rgba(212, 175, 55, 0.08),
+                0 0 30px rgba(242, 140, 40, 0.08),
                 inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }
         
@@ -311,14 +312,14 @@ if (check_session()) {
             height: auto;
             position: relative;
             z-index: 2;
-            filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.4));
+            filter: drop-shadow(0 0 15px rgba(242, 140, 40, 0.4));
         }
         
         /* Typewriter Text */
         .typewriter-container {
             margin-top: 15px;
             padding: 10px 15px;
-            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.08), transparent);
+            background: linear-gradient(90deg, transparent, rgba(242, 140, 40, 0.08), transparent);
             border-left: 2px solid var(--primary-gold);
             border-right: 2px solid var(--primary-gold);
         }
@@ -331,7 +332,7 @@ if (check_session()) {
             letter-spacing: 2px;
             text-transform: uppercase;
             min-height: 18px;
-            text-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+            text-shadow: 0 0 8px rgba(242, 140, 40, 0.5);
         }
         
         .cyber-divider {
@@ -373,7 +374,7 @@ if (check_session()) {
         .input100 {
             width: 100%;
             background: rgba(30, 30, 30, 0.9);
-            border: 1px solid rgba(212, 175, 55, 0.25);
+            border: 1px solid rgba(242, 140, 40, 0.25);
             border-radius: 8px;
             padding: 16px 18px 16px 50px;
             font-family: 'Rajdhani', sans-serif;
@@ -396,8 +397,8 @@ if (check_session()) {
             border-color: var(--primary-gold);
             background: rgba(40, 40, 40, 0.95);
             box-shadow: 
-                0 0 15px rgba(212, 175, 55, 0.15),
-                inset 0 0 10px rgba(212, 175, 55, 0.03);
+                0 0 15px rgba(242, 140, 40, 0.15),
+                inset 0 0 10px rgba(242, 140, 40, 0.03);
         }
         
         /* Input Bottom Line */
@@ -466,14 +467,14 @@ if (check_session()) {
             overflow: hidden;
             transition: all 0.3s ease;
             box-shadow: 
-                0 4px 20px rgba(212, 175, 55, 0.35),
+                0 4px 20px rgba(242, 140, 40, 0.35),
                 inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
         
         .login100-form-btn:hover {
             transform: translateY(-2px);
             box-shadow: 
-                0 8px 30px rgba(212, 175, 55, 0.45),
+                0 8px 30px rgba(242, 140, 40, 0.45),
                 inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
         
@@ -645,11 +646,11 @@ if (check_session()) {
                     <div class="logo-wrapper">
                         <div class="logo-ring"></div>
                         <div class="logo-ring"></div>
-                        <img src="img/nuevo_logo_software.png" class="logo-img" alt="CSystem Pro Logo">
+                        <img src="img/favicon.svg" class="logo-img" alt="<?php echo htmlspecialchars(APP_NOMBRE); ?>">
                     </div>
                     
                     <div class="typewriter-container">
-                        <p class="typewriter-text" id="typewriter">Soluciones que impulsan</p>
+                        <p class="typewriter-text" id="typewriter"><?php echo htmlspecialchars(APP_LEMA); ?></p>
                     </div>
                 </div>
                 
@@ -677,7 +678,7 @@ if (check_session()) {
             
             <!-- Data Stream -->
             <div class="data-stream">
-                <span>CSYSTEM PRO | SOLUCIONES QUE IMPULSAN | CSYSTEM.ES</span>
+                <span><?php echo htmlspecialchars(mb_strtoupper(APP_NOMBRE . " | " . APP_LEMA)); ?></span>
             </div>
         </div>
     </div>

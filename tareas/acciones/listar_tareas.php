@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once "../../includes/conex.php";
 
 $conexion = new mysqli(BD_HOST, BD_USER, BD_PSW, BD_NAME);
@@ -8,7 +8,7 @@ if ($conexion->connect_error) {
 mysqli_set_charset($conexion, "utf8");
 $estado = $_POST['estado'] ?? 'abierto';
 $id_responsable = $_POST['IdResponsable'] ?? '';
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 $login_id = $_SESSION['login_id'] ?? 0;
 
 //CREAMOS EL FILTRO DE RESPONSABLE SI VIENE ENVIADO

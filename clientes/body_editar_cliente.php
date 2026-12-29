@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 //alerta de errores
 // ini_set('display_errors', 1);
 // ini_set('display_startup_errors', 1);
@@ -7,7 +7,7 @@ require_once __DIR__ . "/../includes/conex.php";
 require_once __DIR__ . "/../includes/funciones.php";
 require_once __DIR__ . "/../includes/deudas_clientes.php";
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 if ($conex->connect_error) {
     die("Error de conexión: " . $conex->connect_error);
@@ -174,10 +174,6 @@ include '../citas/tabs_editar/tab_historial_citas.php';
 $tab_historial_citas = ob_get_clean();
 
 ob_start();
-include 'tabs_editar/tab_consentimientos.php';
-$tab_consentimientos = ob_get_clean();
-
-ob_start();
 include 'tabs_editar/tab_deudas.php';
 $tab_deudas = ob_get_clean();
 
@@ -292,12 +288,6 @@ $htmlContent = '
                     aria-selected="true">PLAN TTO
             </button>
         </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="consentimientos-tab" data-bs-toggle="tab"
-                    data-bs-target="#consentimientos" type="button" role="tab" aria-controls="consentimientos"
-                    aria-selected="true">CONSENTIMIENTOS
-            </button>
-        </li>
     </ul>
     <!-- Tab panes -->
     <div class="tab-content cliente-edit-tab-content" id="myTabContent">
@@ -350,9 +340,6 @@ $htmlContent = '
         </div>
         <div class="tab-pane fade p-3" id="plan-tto" role="tabpanel" aria-labelledby="plan-tto-tab">
             '. $tab_plan_tto .'
-        </div>
-        <div class="tab-pane fade p-3" id="consentimientos" role="tabpanel" aria-labelledby="consentimientos-tab">
-            '. $tab_consentimientos .'
         </div>
     </div>
 </form>';

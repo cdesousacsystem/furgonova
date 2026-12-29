@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 require_once "../includes/conex.php";
 require_once "../includes/funciones.php";
 //traemos los roles de la tabla roles

@@ -1,4 +1,4 @@
-<form id="form_exportar_cobros" method="POST" action="cobros/acciones/exportar_datos.php">
+<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><form id="form_exportar_cobros" method="POST" action="cobros/acciones/exportar_datos.php">
     <input type="hidden" id="exportar_busqueda_cobros" name="busqueda">
     <input type="hidden" id="exportar_filtro_paciente_cobros" name="filtro_paciente">
     <input type="hidden" id="exportar_filtro_estado_cobros" name="filtro_estado">

@@ -1,4 +1,4 @@
-<!-- listamos todas las carpetas de la carpeta documentacion cuyo nombre sea igual que el id_usuario -->
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><!-- listamos todas las carpetas de la carpeta documentacion cuyo nombre sea igual que el id_usuario -->
 <div id="form_crear_directorio_usuario">
     <div class="row">
         <?php if (comprobarPermiso('crear_directorio')):?>

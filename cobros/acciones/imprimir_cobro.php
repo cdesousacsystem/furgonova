@@ -1,9 +1,9 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 // control de errores
 // ini_set('display_errors', 1);
 // ini_set('display_startup_errors', 1);
 // error_reporting(E_ALL);
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require('../../includes/conex.php');
 require('../../includes/funciones.php');
 
@@ -96,7 +96,7 @@ echo "
    <td colspan=3 align='center'>
            <div style='position:relative;text-align:center;width:100%;'>
              <div style='position:absolute;text-align:center;margin-left:110px;'>
-             <img src='../../img/logo.png' width='125px'>
+             <img src='../../img/logo_empresa.svg' width='125px'>
              </div>
            </div>
            <br>

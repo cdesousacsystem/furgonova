@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 $sqlPlanesTratamiento = "
 	SELECT 
 		p.id_plan_tratamiento,

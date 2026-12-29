@@ -1,0 +1,15 @@
+# Configuración local con credenciales (plantilla: includes/config.example.php)
+includes/config.php
+
+# Datos subidos por los usuarios
+*/documentacion/*
+!*/documentacion/.gitkeep
+usuarios/img_usu/*
+!usuarios/img_usu/.gitkeep
+certificado/
+facturas/acciones/imgQR/
+
+# Entorno
+.vscode/
+.idea/
+Thumbs.db

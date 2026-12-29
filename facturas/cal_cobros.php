@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 require('../includes/conex.php');
 require('../includes/funciones.php');
 

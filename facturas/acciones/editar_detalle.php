@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 include_once '../../includes/conex.php';
 // Obtener los datos del formulario
 $detalle_id = $_POST['detalle_id'];

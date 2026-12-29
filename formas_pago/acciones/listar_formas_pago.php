@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once "../../includes/conex.php";
 require_once "asegurar_campos_formas_pago.php";
 

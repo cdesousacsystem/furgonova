@@ -1,9 +1,9 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 //ini_set('display_errors', 1);
 //ini_set('display_startup_errors', 1);
 //error_reporting(E_ALL);
 //control errores
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 include("../../includes/conex.php");
 //obtenemos la propuesta de tratamiento
 $id_propuesta_tratamiento = $_REQUEST['id_propuesta_tratamiento'];

@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 require_once "../includes/conex.php";
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 // Aseguramos una conexión explícita para listar los IDs de referencia.
 $conex = new mysqli(BD_HOST, BD_USER, BD_PSW, BD_NAME);

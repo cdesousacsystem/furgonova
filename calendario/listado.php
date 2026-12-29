@@ -1,4 +1,4 @@
-<!--
+<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><!--
   BLOQUE DE VISTA - Calendario clinico compacto
   - No incluye <html>, <head> ni <body>.
   - Bootstrap 5 CSS debe estar cargado en el layout general.

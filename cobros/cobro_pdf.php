@@ -1,5 +1,5 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once('../includes/conex.php');
 require_once('../includes/funciones.php');
 $id_cobro = $_REQUEST['id_cobro'];
@@ -207,7 +207,7 @@ $is_last_page = ($page_num == $num_pages - 1);
         <tr>
             <td style="width:70px;">
                 <div>
-                    <img src="../img/banner.png" class="logo" alt="C-System Logo">
+                    <img src="../img/logo_empresa.svg" class="logo" alt="Logo">
                 </div>
             </td>
             <td>

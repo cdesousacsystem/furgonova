@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 //alerta de errores
 
 require_once "../includes/conex.php";

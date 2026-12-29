@@ -1,4 +1,4 @@
-<div class="row mb-3">
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><div class="row mb-3">
     <div class="col-md-4 mb-3">
         <label for="forma_pago_e" class="form-label">Forma de pago:</label>
         <select class="form-select" id="forma_pago_e" name="forma_pago">

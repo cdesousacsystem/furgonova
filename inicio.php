@@ -1,6 +1,6 @@
 <?php
-session_start();
-include 'includes/head.html';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
+include 'includes/head.php';
 include 'includes/funciones.php';
 
 $page = isset($_GET['page']) ? $_GET['page'] : '';
@@ -10,16 +10,19 @@ if (!$page) {
     exit();
 }
 
-// Incluir la verificación de sesión solo si no es 'modulo/fichajes'
-if ($page != 'modulo/fichajes') {
-    include 'verificar_sesion.php';
+include 'verificar_sesion.php';
+
+// Solo se permiten páginas "modulo/archivo" que existan dentro de la aplicación.
+$archivoPagina = __DIR__ . '/' . $page . '.php';
+if (!preg_match('#^[a-z0-9_]+/[a-z0-9_]+$#', $page) || !is_file($archivoPagina)) {
+    http_response_code(404);
+    $page = 'includes/pagina_no_encontrada';
 }
 
 ?>
-<title>GESTIÓN INTEGRAL PARA EMPRESAS</title>
+<title><?php echo htmlspecialchars(APP_NOMBRE); ?> - Gestión</title>
 </head>
-<body style="background-image: url('img/fondo_app.png'); background-size: cover; background-attachment: fixed;">
-<div style="position: fixed; inset: 0; background: rgba(255, 255, 255, 0.26); pointer-events: none; z-index: -100;"></div>
+<body style="background: linear-gradient(160deg, #eef2f8 0%, #dfe6f1 100%); background-attachment: fixed;">
 <style>
     body, input, select, textarea, button,a,select, option,span,ul,li {
         font-size: 12px !important;
@@ -34,17 +37,7 @@ if ($_GET['menu'] != 'no') {
     include 'includes/topbar.php';
 } ?>
 <main id="view-panel">
-    <?php $page = isset($_GET['page']) ? $_GET['page'] : 'home'; ?>
-    <?php
-    // if ($_GET['menu'] != 'no') {
-    //     echo "<br>";
-    // }
-    include $page . '.php' ?>
+    <?php include __DIR__ . '/' . $page . '.php'; ?>
 </main>
 </body>
-<script>
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("service-worker.js");
-}
-</script>
 </html>

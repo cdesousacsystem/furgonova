@@ -1,16 +1,10 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/horarios_citas.php";
 $conexionHorariosUsuario = isset($conexion) ? $conexion : $conex;
 $rangosHorarioUsuario = obtenerRangosHorarioUsuario($conexionHorariosUsuario, $idUsuario);
 $horarioEfectivoHoy = obtenerHorarioCompletoUsuarioFecha($conexionHorariosUsuario, $idUsuario, date('Y-m-d'));
 ?>
 <div class="row mb-3">
-    <div class="col-12 mb-3">
-        <button type="button" class="btn btn-outline-primary btn-sm" onclick="copiarUrlVisionarAgenda(this)">
-            Copiar URL visionar agenda
-        </button>
-        <span class="ms-2 text-muted small">https://www.clinicagimenezcapataz.com/gestion/inicio.php?page=agenda_profesional/listado</span>
-    </div>
     <div class="col-md-3 mb-3">
         <label for="nombre" class="form-label">Nombre <span class="required">* </span>:</label>
         <input type="text" class="form-control" id="nombre_e" name="nombre" value="<?php echo $row['nombre']; ?>">
@@ -264,35 +258,3 @@ $horarioEfectivoHoy = obtenerHorarioCompletoUsuarioFecha($conexionHorariosUsuari
         <div id="div_imagen_e"></div>
     </div>
 </div>
-<script>
-    function copiarUrlVisionarAgenda(button) {
-        const url = 'https://www.clinicagimenezcapataz.com/gestion/inicio.php?page=agenda_profesional/listado';
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(url).then(function() {
-                const originalText = button.textContent;
-                button.textContent = 'URL copiada';
-                setTimeout(function() {
-                    button.textContent = originalText;
-                }, 1500);
-            });
-            return;
-        }
-
-        const textarea = document.createElement('textarea');
-        textarea.value = url;
-        textarea.style.position = 'fixed';
-        textarea.style.left = '-9999px';
-        document.body.appendChild(textarea);
-        textarea.focus();
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-
-        const originalText = button.textContent;
-        button.textContent = 'URL copiada';
-        setTimeout(function() {
-            button.textContent = originalText;
-        }, 1500);
-    }
-</script>

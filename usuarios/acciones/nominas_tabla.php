@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 function asegurarTablaNominasUsuarios(mysqli $conex)
 {
     $sql = "CREATE TABLE IF NOT EXISTS nominas_usuarios (

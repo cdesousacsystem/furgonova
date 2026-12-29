@@ -1,4 +1,4 @@
-<div class="row g-2">
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><div class="row g-2">
     <div class="col-md-4">
         <div class="border rounded p-3 bg-light">
             <div class="text-muted small">Total adeudado</div>

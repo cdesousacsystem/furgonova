@@ -1,7 +1,7 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 require_once "../includes/conex.php";
 require_once "../includes/funciones.php";
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 mysqli_set_charset($conex, "utf8");
 
 $idTarea = $_REQUEST['id_tarea'];

@@ -1,4 +1,4 @@
-<div class="row mb-3">
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php'; ?><div class="row mb-3">
     <div class="col-md-6 mb-1">
         <label for="descripcion" class="form-label">Descripcion <span class="required">* </span>:</label>
         <input type="text" class="form-control form-control-sm" id="descripcion" name="descripcion">

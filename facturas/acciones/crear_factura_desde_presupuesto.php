@@ -1,6 +1,6 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 //control errores
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 include(__DIR__ . "/../../includes/conex.php");
 $id_presupuesto = $_REQUEST['id_presupuesto'];
 $sqlc = "select * from presupuestos where id_presupuesto='$id_presupuesto'";

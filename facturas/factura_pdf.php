@@ -1,5 +1,5 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once('../includes/conex.php');
 require_once('../includes/funciones.php');
 $id_factura = $_REQUEST['id_factura'];
@@ -106,7 +106,7 @@ for ($page_num = 0; $page_num < $num_pages; $page_num++):
         <tr>
             <td style="width:70px;">
                 <div>
-                <img src="../img/clinica_logo.jpeg" class="logo" alt="C-System Logo">
+                <img src="../img/logo_empresa.svg" class="logo" alt="Logo">
                 </div>
             </td>
             <td>

@@ -1,8 +1,8 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 // ini_set('display_errors', 1);
 // ini_set('display_startup_errors', 1);
 // error_reporting(E_ALL);
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once('../../includes/conex.php');
 require_once('../../includes/funciones.php');
 require_once(__DIR__ . '/../../includes/colores_odontograma.php');
@@ -283,7 +283,7 @@ $is_last_page = ($page_num == $num_pages - 1);
     <table class="header-table">
         <tr>
             <td style="width:70px;">
-                <img src="../../img/clinica_logo.jpeg" class="logo" alt="C-System Logo">
+                <img src="../../img/logo_empresa.svg" class="logo" alt="Logo">
             </td>
             <td>
                 <div class="company-name"><?php echo $nombre; ?></div>

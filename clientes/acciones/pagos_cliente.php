@@ -1,6 +1,6 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 
-session_start();
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 require_once __DIR__ . '/../../includes/conex.php';
 require_once __DIR__ . '/../../includes/funciones.php';
 require_once __DIR__ . '/../../includes/saldo_pagos_cliente.php';
@@ -36,7 +36,7 @@ if (!$codigoCliente || !in_array($accion, ['listar', 'listar_profesionales', 'as
     return;
 }
 
-if (empty($_SESSION['login_id']) || !comprobarPermiso('ver_submenu_pacientes_listado-de-pacientes')) {
+if (empty($_SESSION['login_id']) || !comprobarPermiso('ver_submenu_clientes_listado-de-clientes')) {
     responderPagoCliente(['message' => 'No tienes permiso para consultar los pagos.'], 403);
     return;
 }

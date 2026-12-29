@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 $_SESSION['csrf_pagos_cliente'] = $_SESSION['csrf_pagos_cliente'] ?? bin2hex(random_bytes(32));
 ?>
 <div class="d-flex flex-wrap gap-3 mb-2 fw-semibold p-1">

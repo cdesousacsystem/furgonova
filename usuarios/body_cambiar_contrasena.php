@@ -1,4 +1,4 @@
-<?php
+<?php require_once __DIR__ . '/../includes/auth_ajax.php';
 $idUsuario = $_REQUEST['id_usuario'];
 $clave = $_REQUEST['clave'];
 ?>

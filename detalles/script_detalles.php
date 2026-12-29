@@ -1,4 +1,4 @@
-<script>
+<?php require_once __DIR__ . '/../includes/auth_ajax.php'; ?><script>
     function completarDetalle(nuevo) {
         var editar = "";
 

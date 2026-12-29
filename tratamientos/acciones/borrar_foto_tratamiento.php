@@ -1,5 +1,5 @@
-<?php
-session_start();
+<?php require_once __DIR__ . '/../../includes/auth_ajax.php';
+if (session_status() === PHP_SESSION_NONE) { session_start(); }
 
 $idTratamiento = isset($_POST['id_tratamiento']) ? (int) $_POST['id_tratamiento'] : 0;
 
