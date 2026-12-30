@@ -34,4 +34,19 @@ function requerirPermiso($permiso)
     }
 }
 
+/** 403 salvo que el rol tenga al menos uno de los permisos. */
+function requerirAlgunPermiso(array $permisos)
+{
+    requerirSesion();
+    if (!function_exists('comprobarPermiso')) {
+        require_once __DIR__ . '/funciones.php';
+    }
+    foreach ($permisos as $permiso) {
+        if (comprobarPermiso($permiso)) {
+            return;
+        }
+    }
+    responderAccesoDenegado(403, 'No tiene permiso para realizar esta acción.');
+}
+
 requerirSesion();

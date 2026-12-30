@@ -11,7 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 $texto = "CONCAT(v.matricula, ' · ', v.marca, ' ', v.modelo, IF(t.nombre IS NULL, '', CONCAT(' (', t.nombre, ')')))";
 if (isset($_GET['id'])) {
     $id = (int)$_GET['id'];
-    $stmt = $conex->prepare("SELECT v.id_vehiculo AS id, $texto AS text, v.estado FROM vehiculos v
+    $stmt = $conex->prepare("SELECT v.id_vehiculo AS id, $texto AS text, v.estado, v.km_actuales FROM vehiculos v
                                LEFT JOIN tipos_vehiculo t ON t.id_tipo_vehiculo = v.id_tipo_vehiculo WHERE v.id_vehiculo = ?");
     $stmt->bind_param('i', $id);
     $stmt->execute();
@@ -21,7 +21,7 @@ if (isset($_GET['id'])) {
 
 $patron = '%' . str_replace(' ', '%', trim((string)($_GET['q'] ?? ''))) . '%';
 $sinBajas = empty($_GET['incluir_bajas']) ? "AND v.estado <> 'baja'" : '';
-$stmt = $conex->prepare("SELECT v.id_vehiculo AS id, $texto AS text, v.estado
+$stmt = $conex->prepare("SELECT v.id_vehiculo AS id, $texto AS text, v.estado, v.km_actuales
                            FROM vehiculos v
                       LEFT JOIN tipos_vehiculo t ON t.id_tipo_vehiculo = v.id_tipo_vehiculo
                           WHERE CONCAT_WS(' ', v.matricula, v.marca, v.modelo, t.nombre) LIKE ? $sinBajas

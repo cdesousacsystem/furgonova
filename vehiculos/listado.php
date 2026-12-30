@@ -97,6 +97,7 @@
     </div>
 </div>
 
+<?php include __DIR__ . '/../mantenimientos/modal_mantenimiento.php'; ?>
 <script>
     var DOCUMENTACION_FICHA = {acciones: 'vehiculos/acciones/', parametroId: 'id_vehiculo', campoId: '#id_vehiculo'};
 </script>
@@ -455,6 +456,7 @@
                 document.title = resp.titulo;
                 $('#modal_editar_vehiculo').modal('show');
                 listarDirectorios('');
+                listarMantenimientosVehiculo();
                 if (tabInicial && document.getElementById(tabInicial + '-tab')) {
                     bootstrap.Tab.getOrCreateInstance(document.getElementById(tabInicial + '-tab')).show();
                 }
@@ -495,7 +497,7 @@
         var v = table.DataTable().rows().data().toArray().find(fila => fila.id_vehiculo === id);
         Swal.fire({
             title: '¿Borrar el vehículo ' + (v ? v.matricula : '') + '?',
-            html: 'Se borrará también su documentación.<br><small>Si el vehículo deja la flota, es mejor darlo de <b>baja</b> en su ficha: se conserva su historial.</small>',
+            html: 'Se borrará también su documentación.<br><small>Si el vehículo deja la flota, es mejor darlo de <b>baja</b> en su ficha: se conserva su historial. Un vehículo con mantenimientos no se puede borrar.</small>',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Sí, borrar',
@@ -515,6 +517,70 @@
                 },
                 error: errorPeticion
             });
+        });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* MANTENIMIENTOS (pestaña de la ficha)                                */
+    /* ------------------------------------------------------------------ */
+    MANTENIMIENTO_CONFIG.alGuardar = function (resp) {
+        // Los km, el estado y la ITV que cambió el mantenimiento se reflejan en DATOS
+        // (si no, al guardar el vehículo se volverían a poner los valores anteriores).
+        if (resp.vehiculo && String(resp.vehiculo.id_vehiculo) === String($('#id_vehiculo').val())) {
+            $('#vehiculo_km').val(resp.vehiculo.km_actuales);
+            $('#vehiculo_estado').val(resp.vehiculo.estado);
+            $('#vehiculo_fecha_itv').val(resp.vehiculo.fecha_itv || '');
+        }
+        listarMantenimientosVehiculo();
+        avisarDesdeOpener();
+    };
+
+    function nuevoMantenimientoVehiculo(idTipo) {
+        modalMantenimiento(0, {id_vehiculo: $('#id_vehiculo').val(), id_tipo_mantenimiento: idTipo || 0, fijar_vehiculo: true});
+    }
+
+    function listarMantenimientosVehiculo() {
+        var idVehiculo = $('#id_vehiculo').val();
+        if (!idVehiculo || !document.getElementById('tabla_mantenimientos_vehiculo')) {
+            return;
+        }
+        $.getJSON('mantenimientos/acciones/vencimientos.php', {id_vehiculo: idVehiculo}, function (resp) {
+            var caja = $('#avisos_mantenimiento_vehiculo').empty();
+            if (!resp.data.length) {
+                caja.html('<div class="text-muted small"><i class="fa-solid fa-circle-check text-success"></i> Nada vence pronto.</div>');
+                return;
+            }
+            resp.data.forEach(function (a) {
+                var accion = '';
+                if (a.id_mantenimiento) {
+                    accion = '<button type="button" class="btn btn-warning btn-sm ms-2" onclick="modalMantenimiento(' + parseInt(a.id_mantenimiento, 10) + ')">Abrir</button>';
+                } else if (!a.programado && a.concepto !== 'Seguro' && MANTENIMIENTO_CONFIG.puedeCrear) {
+                    accion = '<button type="button" class="btn btn-success btn-sm ms-2" onclick="nuevoMantenimientoVehiculo(' + (a.id_tipo_mantenimiento ? parseInt(a.id_tipo_mantenimiento, 10) : 0) + ')">Programar</button>';
+                }
+                caja.append('<div class="d-flex align-items-center mb-1">' + badgeAviso(a) + '&nbsp;<b>' + mantTexto(a.concepto) + '</b>&nbsp;· ' + mantTexto(a.texto) + accion + '</div>');
+            });
+        });
+        $.getJSON('mantenimientos/acciones/listar_mantenimientos.php', {id_vehiculo: idVehiculo}, function (resp) {
+            var cuerpo = $('#tabla_mantenimientos_vehiculo tbody').empty();
+            var pie = $('#tabla_mantenimientos_vehiculo tfoot').empty();
+            if (!resp.data.length) {
+                cuerpo.html('<tr><td colspan="8" class="text-muted">Este vehículo todavía no tiene mantenimientos.</td></tr>');
+                return;
+            }
+            var total = 0;
+            resp.data.forEach(function (m) {
+                total += parseFloat(m.coste || 0);
+                var concepto = (m.tipo ? '<b>' + mantTexto(m.tipo) + '</b>' : '') + (m.descripcion ? (m.tipo ? '<br>' : '') + '<small>' + mantTexto(m.descripcion) + '</small>' : '');
+                var fecha = mantFecha(m.fecha_inicio) + (m.fecha_fin && m.fecha_fin !== m.fecha_inicio ? '<br><small class="text-muted">al ' + mantFecha(m.fecha_fin) + '</small>' : '');
+                var id = parseInt(m.id_mantenimiento, 10);
+                cuerpo.append('<tr ondblclick="modalMantenimiento(' + id + ')"><td>' + fecha + '</td><td>' + concepto + '</td><td>' + badgeEstadoMantenimiento(m.estado) +
+                    '</td><td class="text-end">' + mantKm(m.km) + '</td><td>' + mantTexto(m.taller) + '</td><td class="text-end">' + mantEuros(m.coste) +
+                    '</td><td>' + celdaProximoMantenimiento(m) + '</td><td class="text-nowrap">' +
+                    '<button type="button" class="btn btn-warning btn-sm" onclick="modalMantenimiento(' + id + ')"><i class="fa-solid fa-pen-to-square"></i></button> ' +
+                    (MANTENIMIENTO_CONFIG.puedeBorrar ? '<button type="button" class="btn btn-danger btn-sm" onclick="borrarMantenimiento(' + id + ')"><i class="fa-solid fa-trash-can"></i></button>' : '') +
+                    '</td></tr>');
+            });
+            pie.html('<tr><th colspan="5" class="text-end">Coste total</th><th class="text-end">' + mantEuros(total) + '</th><th colspan="2"></th></tr>');
         });
     }
 

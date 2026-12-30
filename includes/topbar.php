@@ -72,6 +72,15 @@ function topbarPestana($id, $icono, $texto, $extra = '')
 
 $badgeTareas = '<span class="topbar-tareas-badge position-absolute top-0 start-100 translate-middle bg-danger text-white '
     . ($tareas_sin_leer > 0 ? '' : 'd-none') . '" data-topbar-tareas-count>' . $tareas_sin_leer . '</span>';
+// Vencimientos de la flota (ITV, seguro, mantenimientos) sin programar
+$vencimientosFlota = 0;
+if (comprobarPermiso('ver_submenu_flota_mantenimientos')) {
+    require_once __DIR__ . '/mantenimientos.php';
+    $vencimientosFlota = contarVencimientosPendientes($conexion);
+}
+$badgeVencimientos = $vencimientosFlota > 0
+    ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" title="Vencimientos sin programar">' . $vencimientosFlota . '</span>'
+    : '';
 $badgeSolicitudes = $solicitudes > 0
     ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">' . $solicitudes . '</span>'
     : '';
@@ -121,7 +130,7 @@ $badgeSolicitudes = $solicitudes > 0
                     echo topbarPestana('clientes', 'fa-solid fa-user-group', 'Clientes');
                 }
                 if (comprobarPermiso('ver_flota')) {
-                    echo topbarPestana('flota', 'fa-solid fa-van-shuttle', 'Flota');
+                    echo topbarPestana('flota', 'fa-solid fa-van-shuttle', 'Flota', $badgeVencimientos);
                 }
                 // Fase 4: aquí se añadirá la pestaña Reservas.
                 if (comprobarPermiso('ver_proveedores')) {
@@ -160,6 +169,9 @@ $badgeSolicitudes = $solicitudes > 0
                 echo topbarGrupo('Tareas', [
                     comprobarPermiso('ver_submenu_inicio_tareas') ? topbarBoton('inicio.php?page=tareas/listado', 'fa-solid fa-tasks', 'Tareas', '&nbsp;', $badgeTareas) : '',
                 ]);
+                echo topbarGrupo('Flota', [
+                    comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado&amp;vista=vencimientos', 'fa-solid fa-bell', 'Vencimientos', 'de la flota', $badgeVencimientos) : '',
+                ]);
                 ?>
             </div>
         </div>
@@ -185,9 +197,13 @@ $badgeSolicitudes = $solicitudes > 0
                 echo topbarGrupo('Vehículos', [
                     comprobarPermiso('ver_submenu_flota_vehiculos') ? topbarBoton('inicio.php?page=vehiculos/listado', 'fa-solid fa-van-shuttle', 'Vehículos', 'de la flota') : '',
                 ]);
-                // Fase 3: grupo Mantenimiento (mantenimientos y tipos de mantenimiento).
+                echo topbarGrupo('Mantenimiento', [
+                    comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado', 'fa-solid fa-screwdriver-wrench', 'Mantenimientos') : '',
+                    comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado&amp;vista=vencimientos', 'fa-solid fa-bell', 'Vencimientos', '&nbsp;', $badgeVencimientos) : '',
+                ]);
                 echo topbarGrupo('Configuración', [
                     comprobarPermiso('ver_submenu_flota_tipos-de-vehiculo') ? topbarBoton('inicio.php?page=tipos_vehiculo/listado', 'fa-solid fa-tags', 'Tipos de', 'vehículo') : '',
+                    comprobarPermiso('ver_submenu_flota_tipos-de-mantenimiento') ? topbarBoton('inicio.php?page=tipos_mantenimiento/listado', 'fa-solid fa-list-check', 'Tipos de', 'mantenimiento') : '',
                 ]);
                 ?>
             </div>

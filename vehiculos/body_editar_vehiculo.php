@@ -17,9 +17,10 @@ if (!$vehiculo) {
 }
 $tiposVehiculo = $conex->query("SELECT * FROM tipos_vehiculo ORDER BY nombre")->fetch_all(MYSQLI_ASSOC);
 
-// Pestañas. Fase 3 añadirá MANTENIMIENTOS y Fase 4 RESERVAS.
+// Pestañas. Fase 4 añadirá RESERVAS.
 $pestanas = [
     'datos-vehiculo' => ['DATOS', __DIR__ . '/tabs_editar/tab_datos.php'],
+    'mantenimientos' => ['MANTENIMIENTOS', __DIR__ . '/tabs_editar/tab_mantenimientos.php'],
     'documentacion' => ['DOCUMENTACIÓN', __DIR__ . '/tabs_editar/tab_documentacion.php'],
 ];
 $navegacion = '';
