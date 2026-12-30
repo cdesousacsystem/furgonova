@@ -111,7 +111,7 @@ $tiposVehiculo = $conex->query("SELECT id_tipo_vehiculo, nombre FROM tipos_vehic
                     <a class="btn btn-outline-primary btn-sm" href="inicio.php?page=reservas/listado"><i class="fa-solid fa-list"></i>&nbsp;Listado</a>
                 <?php endif; ?>
                 <?php if (comprobarPermiso('crear_reserva')): ?>
-                    <button class="btn btn-success btn-sm" onclick="modalReserva(0)"><i class="fa-solid fa-plus"></i>&nbsp;Nueva reserva</button>
+                    <button class="btn btn-success btn-sm" onclick="modalNuevaReserva()"><i class="fa-solid fa-plus"></i>&nbsp;Nueva reserva</button>
                 <?php endif; ?>
             </div>
         </div>
@@ -370,11 +370,11 @@ $tiposVehiculo = $conex->query("SELECT id_tipo_vehiculo, nombre FROM tipos_vehic
                 var a = Math.min(g.diaIni, g.diaFin), b = Math.max(g.diaIni, g.diaFin);
                 var recogida = sumarDias(inicio, a); recogida.setHours(HORA_POR_DEFECTO);
                 var devolucion = sumarDias(inicio, b + 1); devolucion.setHours(HORA_POR_DEFECTO);
-                modalReserva(0, {id_vehiculo: $(g.pista).data('vehiculo'), fecha_recogida: isoHora(recogida), fecha_devolucion: isoHora(devolucion)});
+                modalNuevaReserva({id_vehiculo: $(g.pista).data('vehiculo'), fecha_recogida: isoHora(recogida), fecha_devolucion: isoHora(devolucion)});
                 return;
             }
             if (!g.movido) {
-                modalReserva(g.reserva.id_reserva);
+                modalEditarReserva(g.reserva.id_reserva);
                 return;
             }
             if (g.tipo === 'clic') return;
@@ -430,7 +430,7 @@ $tiposVehiculo = $conex->query("SELECT id_tipo_vehiculo, nombre FROM tipos_vehic
             var r = reserva($(this).data('reserva'));
             var v = vehiculo(r.id_vehiculo);
             var menu = $('<div class="crono-menu">').append('<div class="cabecera">Reserva nº ' + r.id_reserva + ' · ' + resTexto(r.cliente) + '</div>');
-            menu.append($('<button type="button">').html('<i class="fa-solid fa-pen-to-square"></i> Abrir la reserva').on('click', () => { cerrarMenu(); modalReserva(r.id_reserva); }));
+            menu.append($('<button type="button">').html('<i class="fa-solid fa-pen-to-square"></i> Abrir la reserva').on('click', () => { cerrarMenu(); modalEditarReserva(r.id_reserva); }));
             if (RESERVA_CONFIG.puedeEditar) {
                 r.transiciones.forEach(function (t) {
                     menu.append($('<button type="button">').html(TEXTOS_TRANSICION[t]).on('click', function () {

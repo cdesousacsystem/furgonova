@@ -1,14 +1,16 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/conex.php";
 require_once __DIR__ . "/../../includes/validaciones.php";
-requerirPermiso('ver_submenu_clientes_listado-de-clientes');
+requerirAlgunPermiso(['ver_submenu_clientes_listado-de-clientes', 'crear_reserva', 'editar_reserva']);
 
 header('Content-Type: application/json; charset=utf-8');
 
 /** Días antes de la caducidad del carné en los que se avisa. */
 const DIAS_AVISO_CADUCIDAD_CARNET = 60;
 
+// ?id_cliente=N  [&activos=1: solo los activos, para elegir el conductor de una reserva]
 $idCliente = (int)($_REQUEST['id_cliente'] ?? 0);
+$soloActivos = !empty($_REQUEST['activos']) ? 'AND activo = 1' : '';
 if ($idCliente <= 0) {
     echo json_encode(['success' => false, 'message' => 'Cliente no válido.']);
     exit;
@@ -19,7 +21,7 @@ $stmt = $conex->prepare(
             fecha_nacimiento, telefono, email, carnet_numero, carnet_tipo, carnet_fecha_expedicion,
             carnet_fecha_caducidad, principal, activo, obs
        FROM clientes_conductores
-      WHERE codigo_cliente = ?
+      WHERE codigo_cliente = ? $soloActivos
    ORDER BY principal DESC, activo DESC, nombre, apellidos"
 );
 $stmt->bind_param('i', $idCliente);

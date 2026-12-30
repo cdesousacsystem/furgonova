@@ -11,5 +11,5 @@ $vehiculo = [
 ];
 ?>
 <form id="form_crear_vehiculo" onsubmit="return false;" class="p-2">
-    <?php include __DIR__ . '/tabs_editar/tab_datos.php'; ?>
+    <?php include __DIR__ . '/tabs_editar/tab_datos_generales.php'; ?>
 </form>

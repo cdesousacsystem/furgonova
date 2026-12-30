@@ -185,3 +185,35 @@ function bindTodoTexto(mysqli_stmt $stmt, array $valores): void
 {
     $stmt->bind_param(str_repeat('s', count($valores)), ...array_values($valores));
 }
+
+/**
+ * Lee y valida el formulario de tipo de vehículo (crear_tipo_vehiculo.php y
+ * editar_tipo_vehiculo.php). Devuelve [campos, null] o [[], mensaje de error].
+ * $excluirId: el tipo que se edita, para no compararlo consigo mismo al buscar
+ * nombres repetidos.
+ */
+function tipoVehiculoLeerFormulario(mysqli $conex, array $entrada, int $excluirId = 0): array
+{
+    $c = [
+        'nombre' => mb_substr(trim((string)($entrada['nombre'] ?? '')), 0, 100, 'UTF-8'),
+        'descripcion' => mb_substr(trim((string)($entrada['descripcion'] ?? '')), 0, 255, 'UTF-8'),
+        'precio_dia_base' => numeroDecimalONull($entrada['precio_dia_base'] ?? ''),
+        'fianza_base' => numeroDecimalONull($entrada['fianza_base'] ?? ''),
+    ];
+    if ($c['nombre'] === '') {
+        return [[], 'El nombre es obligatorio.'];
+    }
+    foreach (['precio_dia_base', 'fianza_base'] as $campo) {
+        if (trim((string)($entrada[$campo] ?? '')) !== '' && ($c[$campo] === null || $c[$campo] < 0)) {
+            return [[], 'El precio y la fianza deben ser importes válidos.'];
+        }
+        $c[$campo] = $c[$campo] ?? 0.0;
+    }
+    $stmt = $conex->prepare("SELECT 1 FROM tipos_vehiculo WHERE nombre = ? AND id_tipo_vehiculo <> ?");
+    $stmt->bind_param('si', $c['nombre'], $excluirId);
+    $stmt->execute();
+    if ($stmt->get_result()->fetch_row()) {
+        return [[], 'Ya existe un tipo de vehículo con ese nombre.'];
+    }
+    return [$c, null];
+}

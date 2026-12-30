@@ -524,7 +524,7 @@
         var id = $('#id_vehiculo').val();
         listarReservasFicha('#reservas_ficha_vehiculo', {id_vehiculo: id});
         // Entregar o devolver cambia el estado y los km del vehículo: se reflejan en DATOS
-        $.getJSON('vehiculos/acciones/select2_vehiculos.php', {id: id}, function (v) {
+        $.getJSON('vehiculos/acciones/get_vehiculo_by_id.php', {id: id}, function (v) {
             if (v && v.id) {
                 $('#vehiculo_estado').val(v.estado);
                 $('#vehiculo_km').val(v.km_actuales);
@@ -549,7 +549,7 @@
     };
 
     function nuevoMantenimientoVehiculo(idTipo) {
-        modalMantenimiento(0, {id_vehiculo: $('#id_vehiculo').val(), id_tipo_mantenimiento: idTipo || 0, fijar_vehiculo: true});
+        modalNuevoMantenimiento({id_vehiculo: $('#id_vehiculo').val(), id_tipo_mantenimiento: idTipo || 0, fijar_vehiculo: true});
     }
 
     function listarMantenimientosVehiculo() {
@@ -566,7 +566,7 @@
             resp.data.forEach(function (a) {
                 var accion = '';
                 if (a.id_mantenimiento) {
-                    accion = '<button type="button" class="btn btn-warning btn-sm ms-2" onclick="modalMantenimiento(' + parseInt(a.id_mantenimiento, 10) + ')">Abrir</button>';
+                    accion = '<button type="button" class="btn btn-warning btn-sm ms-2" onclick="modalEditarMantenimiento(' + parseInt(a.id_mantenimiento, 10) + ')">Abrir</button>';
                 } else if (!a.programado && a.concepto !== 'Seguro' && MANTENIMIENTO_CONFIG.puedeCrear) {
                     accion = '<button type="button" class="btn btn-success btn-sm ms-2" onclick="nuevoMantenimientoVehiculo(' + (a.id_tipo_mantenimiento ? parseInt(a.id_tipo_mantenimiento, 10) : 0) + ')">Programar</button>';
                 }
@@ -586,10 +586,10 @@
                 var concepto = (m.tipo ? '<b>' + mantTexto(m.tipo) + '</b>' : '') + (m.descripcion ? (m.tipo ? '<br>' : '') + '<small>' + mantTexto(m.descripcion) + '</small>' : '');
                 var fecha = mantFecha(m.fecha_inicio) + (m.fecha_fin && m.fecha_fin !== m.fecha_inicio ? '<br><small class="text-muted">al ' + mantFecha(m.fecha_fin) + '</small>' : '');
                 var id = parseInt(m.id_mantenimiento, 10);
-                cuerpo.append('<tr ondblclick="modalMantenimiento(' + id + ')"><td>' + fecha + '</td><td>' + concepto + '</td><td>' + badgeEstadoMantenimiento(m.estado) +
+                cuerpo.append('<tr ondblclick="modalEditarMantenimiento(' + id + ')"><td>' + fecha + '</td><td>' + concepto + '</td><td>' + badgeEstadoMantenimiento(m.estado) +
                     '</td><td class="text-end">' + mantKm(m.km) + '</td><td>' + mantTexto(m.taller) + '</td><td class="text-end">' + mantEuros(m.coste) +
                     '</td><td>' + celdaProximoMantenimiento(m) + '</td><td class="text-nowrap">' +
-                    '<button type="button" class="btn btn-warning btn-sm" onclick="modalMantenimiento(' + id + ')"><i class="fa-solid fa-pen-to-square"></i></button> ' +
+                    '<button type="button" class="btn btn-warning btn-sm" onclick="modalEditarMantenimiento(' + id + ')"><i class="fa-solid fa-pen-to-square"></i></button> ' +
                     (MANTENIMIENTO_CONFIG.puedeBorrar ? '<button type="button" class="btn btn-danger btn-sm" onclick="borrarMantenimiento(' + id + ')"><i class="fa-solid fa-trash-can"></i></button>' : '') +
                     '</td></tr>');
             });

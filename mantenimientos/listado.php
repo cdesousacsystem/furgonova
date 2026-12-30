@@ -11,7 +11,7 @@ $vistaInicial = ($_GET['vista'] ?? '') === 'vencimientos' ? 'vencimientos' : 'hi
         <div style="display: flex; justify-content: space-between; align-items: center;">
             <h5 class="card-title m-0">Mantenimientos de la flota</h5>
             <?php if (comprobarPermiso('crear_mantenimiento')): ?>
-                <button class="btn btn-success" onclick="modalMantenimiento(0)"><i class="fa-solid fa-plus"></i>&nbsp;Nuevo mantenimiento</button>
+                <button class="btn btn-success" onclick="modalNuevoMantenimiento()"><i class="fa-solid fa-plus"></i>&nbsp;Nuevo mantenimiento</button>
             <?php endif; ?>
         </div>
 
@@ -181,7 +181,7 @@ $vistaInicial = ($_GET['vista'] ?? '') === 'vencimientos' ? 'vencimientos' : 'hi
                     render: function (id) {
                         id = parseInt(id, 10);
                         return '<div class="d-flex gap-1">' +
-                            '<button class="btn btn-warning btn-sm" onclick="modalMantenimiento(' + id + ')"><i class="fa-solid fa-pen-to-square"></i> ' + (MANTENIMIENTO_CONFIG.puedeEditar ? 'Editar' : 'Ver') + '</button>' +
+                            '<button class="btn btn-warning btn-sm" onclick="modalEditarMantenimiento(' + id + ')"><i class="fa-solid fa-pen-to-square"></i> ' + (MANTENIMIENTO_CONFIG.puedeEditar ? 'Editar' : 'Ver') + '</button>' +
                             (MANTENIMIENTO_CONFIG.puedeBorrar ? '<button class="btn btn-danger btn-sm" onclick="borrarMantenimiento(' + id + ')"><i class="fa-solid fa-trash-can"></i></button>' : '') +
                             '</div>';
                     }
@@ -196,7 +196,7 @@ $vistaInicial = ($_GET['vista'] ?? '') === 'vencimientos' ? 'vencimientos' : 'hi
         tablaMant.find('tbody').on('dblclick', 'tr', function () {
             var m = tablaMant.DataTable().row(this).data();
             if (m) {
-                modalMantenimiento(m.id_mantenimiento);
+                modalEditarMantenimiento(m.id_mantenimiento);
             }
         });
     }
@@ -221,7 +221,7 @@ $vistaInicial = ($_GET['vista'] ?? '') === 'vencimientos' ? 'vencimientos' : 'hi
                     data: null, title: 'Acciones', searchable: false,
                     render: function (d, type, a) {
                         if (a.id_mantenimiento) {
-                            return '<button class="btn btn-warning btn-sm" onclick="modalMantenimiento(' + parseInt(a.id_mantenimiento, 10) + ')"><i class="fa-solid fa-pen-to-square"></i> Abrir</button>';
+                            return '<button class="btn btn-warning btn-sm" onclick="modalEditarMantenimiento(' + parseInt(a.id_mantenimiento, 10) + ')"><i class="fa-solid fa-pen-to-square"></i> Abrir</button>';
                         }
                         if (a.concepto === 'Seguro') {
                             return '<small class="text-muted">Renueve la póliza en la ficha del vehículo</small>';
@@ -246,6 +246,6 @@ $vistaInicial = ($_GET['vista'] ?? '') === 'vencimientos' ? 'vencimientos' : 'hi
     }
 
     function programarDesdeAviso(idVehiculo, idTipo) {
-        modalMantenimiento(0, {id_vehiculo: idVehiculo, id_tipo_mantenimiento: idTipo, estado: 'programado'});
+        modalNuevoMantenimiento({id_vehiculo: idVehiculo, id_tipo_mantenimiento: idTipo, estado: 'programado'});
     }
 </script>

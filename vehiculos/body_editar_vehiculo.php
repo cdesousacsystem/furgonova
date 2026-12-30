@@ -19,7 +19,7 @@ $tiposVehiculo = $conex->query("SELECT * FROM tipos_vehiculo ORDER BY nombre")->
 
 // Pestañas.
 $pestanas = [
-    'datos-vehiculo' => ['DATOS', __DIR__ . '/tabs_editar/tab_datos.php'],
+    'datos-vehiculo' => ['DATOS', __DIR__ . '/tabs_editar/tab_datos_generales.php'],
     'mantenimientos' => ['MANTENIMIENTOS', __DIR__ . '/tabs_editar/tab_mantenimientos.php'],
     'reservas' => ['RESERVAS', __DIR__ . '/tabs_editar/tab_reservas.php'],
     'documentacion' => ['DOCUMENTACIÓN', __DIR__ . '/tabs_editar/tab_documentacion.php'],

@@ -1,6 +1,6 @@
 /*
  * Pestaña CONDUCTORES de la ficha de cliente (clientes/tabs_editar/tab_conductores.php).
- * Endpoints: clientes/acciones/listar_conductores.php, guardar_conductor.php, borrar_conductor.php.
+ * Endpoints: clientes/acciones/listar_conductores.php, crear_conductor.php, editar_conductor.php, borrar_conductor.php.
  */
 var conductoresCliente = {};
 
@@ -208,7 +208,7 @@ function guardarConductor() {
 
     var boton = $('#btn_guardar_conductor').prop('disabled', true);
     $.ajax({
-        url: 'clientes/acciones/guardar_conductor.php',
+        url: parseInt(datos.id_conductor, 10) > 0 ? 'clientes/acciones/editar_conductor.php' : 'clientes/acciones/crear_conductor.php',
         method: 'POST',
         dataType: 'json',
         data: datos

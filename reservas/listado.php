@@ -14,7 +14,7 @@
                     <a class="btn btn-outline-primary" href="inicio.php?page=reservas/cronograma"><i class="fa-solid fa-chart-gantt"></i>&nbsp;Cronograma</a>
                 <?php endif; ?>
                 <?php if (comprobarPermiso('crear_reserva')): ?>
-                    <button class="btn btn-success" onclick="modalReserva(0)"><i class="fa-solid fa-plus"></i>&nbsp;Nueva reserva</button>
+                    <button class="btn btn-success" onclick="modalNuevaReserva()"><i class="fa-solid fa-plus"></i>&nbsp;Nueva reserva</button>
                 <?php endif; ?>
             </div>
         </div>
@@ -69,7 +69,7 @@
         });
         var abrir = new URLSearchParams(location.search).get('reserva');
         if (abrir) {
-            modalReserva(parseInt(abrir, 10));
+            modalEditarReserva(parseInt(abrir, 10));
         }
     });
 
@@ -182,7 +182,7 @@
                     data: 'id_reserva', title: 'Acciones', orderable: false, searchable: false,
                     render: function (id, type, r) {
                         return '<div class="d-flex gap-1">' +
-                            '<button class="btn btn-warning btn-sm" onclick="modalReserva(' + parseInt(id, 10) + ')"><i class="fa-solid fa-pen-to-square"></i> Abrir</button>' +
+                            '<button class="btn btn-warning btn-sm" onclick="modalEditarReserva(' + parseInt(id, 10) + ')"><i class="fa-solid fa-pen-to-square"></i> Abrir</button>' +
                             accionRapidaReserva(r) + '</div>';
                     }
                 }
@@ -201,7 +201,7 @@
         tablaReservas.find('tbody').on('dblclick', 'tr', function () {
             var r = tablaReservas.DataTable().row(this).data();
             if (r) {
-                modalReserva(r.id_reserva);
+                modalEditarReserva(r.id_reserva);
             }
         });
     }

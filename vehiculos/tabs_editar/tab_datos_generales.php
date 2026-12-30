@@ -1,5 +1,5 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
-// Formulario de datos del vehículo. Lo incluyen body_crear_vehiculo.php (alta) y
+// Pestaña DATOS: formulario de datos del vehículo. Lo incluyen body_crear_vehiculo.php (alta) y
 // body_editar_vehiculo.php (ficha). Usa $vehiculo (fila de `vehiculos` o valores por
 // defecto) y $tiposVehiculo (filas de `tipos_vehiculo`).
 require_once __DIR__ . '/../../includes/vehiculos.php';

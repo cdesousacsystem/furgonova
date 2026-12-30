@@ -108,3 +108,111 @@ function clienteBindValores(mysqli_stmt $stmt, array $valores): void
 {
     $stmt->bind_param(str_repeat('s', count($valores)), ...array_values($valores));
 }
+
+/**
+ * Lee y valida el formulario de conductor de un cliente (crear_conductor.php y
+ * editar_conductor.php). Comprueba que el cliente existe y, al editar, que el
+ * conductor es suyo. Decide también si es el principal: el primer conductor
+ * activo lo es aunque no se marque, y uno dado de baja nunca lo es.
+ *
+ * @return array{0: array<string, string|int|null>, 1: ?string} [campos, error]
+ */
+function conductorLeerFormulario(mysqli $conex, array $entrada, int $idCliente, int $idConductor = 0): array
+{
+    $stmt = $conex->prepare("SELECT codigo_cliente FROM clientes WHERE codigo_cliente = ?");
+    $stmt->bind_param('i', $idCliente);
+    $stmt->execute();
+    if (!$stmt->get_result()->fetch_row()) {
+        return [[], 'El cliente no existe.'];
+    }
+    if ($idConductor > 0) {
+        $stmt = $conex->prepare("SELECT 1 FROM clientes_conductores WHERE id_conductor = ? AND codigo_cliente = ?");
+        $stmt->bind_param('ii', $idConductor, $idCliente);
+        $stmt->execute();
+        if (!$stmt->get_result()->fetch_row()) {
+            return [[], 'El conductor no pertenece a este cliente.'];
+        }
+    }
+
+    $texto = fn(string $campo, int $max) => mb_substr(trim((string)($entrada[$campo] ?? '')), 0, $max, 'UTF-8');
+    $tiposCarnet = $entrada['carnet_tipo'] ?? [];
+    if (!is_array($tiposCarnet)) {
+        $tiposCarnet = explode(',', (string)$tiposCarnet);
+    }
+    $tiposCarnet = array_values(array_intersect(TIPOS_CARNET, array_map('strtoupper', array_map('trim', $tiposCarnet))));
+    $c = [
+        'nombre' => $texto('nombre', 100),
+        'apellidos' => $texto('apellidos', 100),
+        'tipo_documento' => strtoupper($texto('tipo_documento', 10)),
+        'documento' => mb_substr(normalizarDocumento($entrada['documento'] ?? ''), 0, 20, 'UTF-8'),
+        'nacionalidad' => $texto('nacionalidad', 60),
+        'fecha_nacimiento' => fechaYmdONull($entrada['fecha_nacimiento'] ?? ''),
+        'telefono' => $texto('telefono', 30),
+        'email' => $texto('email', 150),
+        'carnet_numero' => mb_substr(normalizarDocumento($entrada['carnet_numero'] ?? ''), 0, 30, 'UTF-8'),
+        'carnet_tipo' => implode(',', $tiposCarnet),
+        'carnet_fecha_expedicion' => fechaYmdONull($entrada['carnet_fecha_expedicion'] ?? ''),
+        'carnet_fecha_caducidad' => fechaYmdONull($entrada['carnet_fecha_caducidad'] ?? ''),
+        'principal' => !empty($entrada['principal']) ? 1 : 0,
+        'activo' => !empty($entrada['activo']) ? 1 : 0,
+        'obs' => trim((string)($entrada['obs'] ?? '')),
+    ];
+
+    $hoy = date('Y-m-d');
+    if ($c['nombre'] === '' || $c['apellidos'] === '') {
+        return [[], 'El nombre y los apellidos del conductor son obligatorios.'];
+    }
+    if (!in_array($c['tipo_documento'], TIPOS_DOCUMENTO_CONDUCTOR, true)) {
+        return [[], 'Tipo de documento no válido.'];
+    }
+    if ($c['documento'] === '') {
+        return [[], 'El número de documento del conductor es obligatorio.'];
+    }
+    if (!documentoIdentidadValido($c['tipo_documento'], $c['documento'])) {
+        return [[], "El {$c['tipo_documento']} {$c['documento']} no es válido: revise los números y la letra."];
+    }
+    if ($c['email'] !== '' && !filter_var($c['email'], FILTER_VALIDATE_EMAIL)) {
+        return [[], 'El email del conductor no es válido.'];
+    }
+    if ($c['fecha_nacimiento'] !== null && $c['fecha_nacimiento'] > $hoy) {
+        return [[], 'La fecha de nacimiento no puede ser futura.'];
+    }
+    if ($c['carnet_fecha_expedicion'] !== null && $c['carnet_fecha_expedicion'] > $hoy) {
+        return [[], 'La fecha de expedición del carné no puede ser futura.'];
+    }
+    if ($c['carnet_fecha_expedicion'] !== null && $c['fecha_nacimiento'] !== null && $c['carnet_fecha_expedicion'] <= $c['fecha_nacimiento']) {
+        return [[], 'La fecha de expedición del carné debe ser posterior a la de nacimiento.'];
+    }
+    if ($c['carnet_fecha_expedicion'] !== null && $c['carnet_fecha_caducidad'] !== null && $c['carnet_fecha_caducidad'] <= $c['carnet_fecha_expedicion']) {
+        return [[], 'La fecha de caducidad del carné debe ser posterior a la de expedición.'];
+    }
+
+    // Mismo documento dos veces en el mismo cliente.
+    $stmt = $conex->prepare("SELECT 1 FROM clientes_conductores WHERE codigo_cliente = ? AND documento = ? AND id_conductor <> ?");
+    $stmt->bind_param('isi', $idCliente, $c['documento'], $idConductor);
+    $stmt->execute();
+    if ($stmt->get_result()->fetch_row()) {
+        return [[], "Este cliente ya tiene un conductor con el documento {$c['documento']}."];
+    }
+
+    if (!$c['principal'] && $c['activo']) {
+        $stmt = $conex->prepare("SELECT 1 FROM clientes_conductores WHERE codigo_cliente = ? AND principal = 1 AND id_conductor <> ?");
+        $stmt->bind_param('ii', $idCliente, $idConductor);
+        $stmt->execute();
+        if (!$stmt->get_result()->fetch_row()) {
+            $c['principal'] = 1;
+        }
+    }
+    if (!$c['activo']) {
+        $c['principal'] = 0;
+    }
+    return [$c, null];
+}
+
+/** Si el conductor pasa a ser el principal, los demás del cliente dejan de serlo. */
+function conductorQuitarOtrosPrincipales(mysqli $conex, int $idCliente, int $idConductor): void
+{
+    $stmt = $conex->prepare("UPDATE clientes_conductores SET principal = 0 WHERE codigo_cliente = ? AND id_conductor <> ?");
+    $stmt->bind_param('ii', $idCliente, $idConductor);
+    $stmt->execute();
+}

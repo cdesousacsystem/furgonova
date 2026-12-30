@@ -1,7 +1,7 @@
 /*
- * Reservas: modal de alta / edición, cambios de estado y utilidades de presentación.
- * Requiere reservas/modal_reserva.php (ESTADOS_RESERVA, NIVELES_COMBUSTIBLE,
- * MOTIVOS_CANCELACION, RESERVA_CONFIG). Cada página asigna RESERVA_CONFIG.alGuardar(resp),
+ * Reservas: modales de alta y de edición, cambios de estado y utilidades de presentación.
+ * Lo carga reservas/modal_reserva.php, que define ESTADOS_RESERVA, NIVELES_COMBUSTIBLE,
+ * MOTIVOS_CANCELACION y RESERVA_CONFIG. Cada página asigna RESERVA_CONFIG.alGuardar(resp),
  * que se llama tras guardar, mover, cambiar de estado o borrar.
  */
 
@@ -55,17 +55,21 @@ function diasAlquilerReserva(recogida, devolucion) {
 /* MODAL                                                                   */
 /* ---------------------------------------------------------------------- */
 
+/** El formulario de reserva abierto (el de alta o el de edición: solo hay uno a la vez). */
+function formularioReserva() {
+    return $('#form_crear_reserva, #form_editar_reserva').first();
+}
+
 /**
- * Abre el modal. id = 0 para un alta; opciones (solo alta):
+ * CREAR. Abre el modal de alta. opciones:
  *   {codigo_cliente, id_vehiculo, fecha_recogida, fecha_devolucion, fijar_cliente, fijar_vehiculo}
  */
-function modalReserva(id, opciones) {
+function modalNuevaReserva(opciones) {
     opciones = opciones || {};
     $.ajax({
-        url: 'reservas/body_reserva.php',
+        url: 'reservas/body_crear_reserva.php',
         method: 'POST',
         data: {
-            id_reserva: id || 0,
             codigo_cliente: opciones.codigo_cliente || 0,
             id_vehiculo: opciones.id_vehiculo || 0,
             fecha_recogida: opciones.fecha_recogida || '',
@@ -74,81 +78,109 @@ function modalReserva(id, opciones) {
             fijar_vehiculo: opciones.fijar_vehiculo ? 1 : 0
         },
         success: function (html) {
-            var modal = $('#modal_reserva');
-            $('#body_modal_reserva').html(html);
-            var form = $('#form_reserva');
-            var estado = form.data('estado');
-            $('#titulo_reserva').text(id ? 'Reserva nº ' + id : 'Nueva reserva');
-            $('#estado_reserva').html(id ? badgeEstadoReserva(estado) : '');
-            $('#btn_guardar_reserva').toggle(id ? RESERVA_CONFIG.puedeEditar : RESERVA_CONFIG.puedeCrear);
-            pintarAccionesEstadoReserva(id, form.data('transiciones') || [], estado);
-
-            if ($('#res_cliente').is('select')) {
-                $('#res_cliente').select2({
-                    theme: 'bootstrap-5', dropdownParent: modal, width: '100%', placeholder: 'Nombre, documento, teléfono o conductor',
-                    ajax: {
-                        url: 'reservas/acciones/clientes_reserva.php', dataType: 'json', delay: 250,
-                        data: params => ({q: params.term || ''}),
-                        processResults: data => ({results: data})
-                    },
-                    templateResult: c => c.id ? $('<div>').append($('<div>').text(c.text),
-                        $('<small class="text-muted">').text([c.cif, c.movil || c.telefono, (c.conductores || 0) + ' conductor(es)'].filter(Boolean).join(' · '))) : c.text
-                }).on('select2:select', function (e) {
-                    var c = e.params.data;
-                    var avisos = [];
-                    if (c.bloquear_ventas === 's') {
-                        avisos.push('<b>Este cliente tiene las reservas bloqueadas.</b>');
-                    }
-                    if (c.avisos) {
-                        avisos.push(resTexto(c.avisos));
-                    }
-                    $('#res_avisos_cliente').html(avisos.length ? '<i class="fa-solid fa-triangle-exclamation"></i> ' + avisos.join(' · ') : '');
-                    cargarConductoresReserva(c.id, null);
-                });
-            }
-            if ($('#res_vehiculo').is('select')) {
-                $('#res_vehiculo').select2({
-                    theme: 'bootstrap-5', dropdownParent: modal, width: '100%', placeholder: 'Matrícula, marca, modelo o tipo',
-                    ajax: {
-                        url: 'reservas/acciones/vehiculos_reserva.php', dataType: 'json', delay: 250,
-                        data: params => ({q: params.term || ''}),
-                        processResults: data => ({results: data})
-                    }
-                }).on('select2:select', function (e) {
-                    $(this).find('option:selected').attr({'data-precio': e.params.data.precio_dia, 'data-fianza': e.params.data.fianza});
-                    form.attr('data-km-vehiculo', e.params.data.km_actuales);
-                    aplicarTarifaVehiculoReserva(true);
-                });
-            }
-            $('#res_recogida, #res_devolucion, #res_vehiculo').on('change', comprobarDisponibilidadReserva);
-            $('#res_precio').on('input', () => recalcularTotalReserva(false));
-            $('#res_total').on('input', function () {
-                $(this).attr('data-manual', 1);
-                recalcularTotalReserva(false);
-            });
-            $('#res_conductor').on('change', infoConductorReserva);
-
-            if (!id) {
-                aplicarTarifaVehiculoReserva(false);
-            }
-            var cliente = $('#res_cliente').val();
-            if (cliente) {
-                cargarConductoresReserva(cliente, $('#res_conductor').data('seleccionado') || null);
-            }
-            comprobarDisponibilidadReserva();
-            modal.modal('show');
+            $('#body_modal_nueva_reserva').html(html);
+            prepararFormularioReserva($('#modal_nueva_reserva'), 0);
         },
-        error: function (xhr) {
-            Swal.fire({title: (xhr.responseJSON || {}).message || 'No se pudo abrir la reserva.', icon: 'error'});
-        }
+        error: errorAbrirReserva
     });
 }
 
+/** EDITAR. Abre el modal de una reserva, con sus cambios de estado. */
+function modalEditarReserva(id) {
+    $.ajax({
+        url: 'reservas/body_editar_reserva.php',
+        method: 'POST',
+        data: {id_reserva: id},
+        success: function (html) {
+            $('#body_modal_editar_reserva').html(html);
+            var estado = formularioReserva().data('estado');
+            $('#titulo_modal_editar_reserva').text('Reserva nº ' + id);
+            $('#estado_reserva').html(estado ? badgeEstadoReserva(estado) : '');
+            $('#btn_modal_editar_reserva').toggle(RESERVA_CONFIG.puedeEditar);
+            pintarAccionesEstadoReserva(id, formularioReserva().data('transiciones') || [], estado);
+            prepararFormularioReserva($('#modal_editar_reserva'), id);
+        },
+        error: errorAbrirReserva
+    });
+}
+
+function errorAbrirReserva(xhr) {
+    Swal.fire({title: (xhr.responseJSON || {}).message || 'No se pudo abrir la reserva.', icon: 'error'});
+}
+
+/** Selectores, cálculos y avisos del formulario recién cargado; muestra el modal. */
+function prepararFormularioReserva(modal, id) {
+    var form = formularioReserva();
+    if ($('#res_cliente').is('select')) {
+        $('#res_cliente').select2({
+            theme: 'bootstrap-5', dropdownParent: modal, width: '100%', placeholder: 'Nombre, documento, teléfono o conductor',
+            ajax: {
+                url: 'clientes/acciones/select2_clientes.php', dataType: 'json', delay: 250,
+                data: params => ({q: params.term || ''}),
+                processResults: data => ({results: data})
+            },
+            templateResult: c => c.id ? $('<div>').append($('<div>').text(c.text),
+                $('<small class="text-muted">').text([c.cif, c.movil || c.telefono, (c.conductores || 0) + ' conductor(es)'].filter(Boolean).join(' · '))) : c.text
+        }).on('select2:select', function (e) {
+            var c = e.params.data;
+            var avisos = [];
+            if (c.bloquear_ventas === 's') {
+                avisos.push('<b>Este cliente tiene las reservas bloqueadas.</b>');
+            }
+            if (c.avisos) {
+                avisos.push(resTexto(c.avisos));
+            }
+            $('#res_avisos_cliente').html(avisos.length ? '<i class="fa-solid fa-triangle-exclamation"></i> ' + avisos.join(' · ') : '');
+            cargarConductoresReserva(c.id, null);
+        });
+    }
+    if ($('#res_vehiculo').is('select')) {
+        $('#res_vehiculo').select2({
+            theme: 'bootstrap-5', dropdownParent: modal, width: '100%', placeholder: 'Matrícula, marca, modelo o tipo',
+            ajax: {
+                url: 'vehiculos/acciones/select2_vehiculos.php', dataType: 'json', delay: 250,
+                data: params => ({q: params.term || ''}),
+                processResults: data => ({results: data})
+            }
+        }).on('select2:select', function (e) {
+            $(this).find('option:selected').attr({'data-precio': e.params.data.precio_dia, 'data-fianza': e.params.data.fianza});
+            form.attr('data-km-vehiculo', e.params.data.km_actuales);
+            aplicarTarifaVehiculoReserva(true);
+        });
+    }
+    $('#res_recogida, #res_devolucion, #res_vehiculo').on('change', comprobarDisponibilidadReserva);
+    $('#res_precio').on('input', () => recalcularTotalReserva(false));
+    $('#res_total').on('input', function () {
+        $(this).attr('data-manual', 1);
+        recalcularTotalReserva(false);
+    });
+    $('#res_conductor').on('change', infoConductorReserva);
+
+    if (!id) {
+        aplicarTarifaVehiculoReserva(false);
+    }
+    var cliente = $('#res_cliente').val();
+    if (cliente) {
+        cargarConductoresReserva(cliente, $('#res_conductor').data('seleccionado') || null);
+    }
+    comprobarDisponibilidadReserva();
+    modal.modal('show');
+}
+
 // Encima de otro modal (ficha de cliente o de vehículo) el fondo debe tapar también la ficha.
-$(document).on('shown.bs.modal', '#modal_reserva', function () {
+$(document).on('shown.bs.modal', '#modal_nueva_reserva, #modal_editar_reserva', function () {
     $('.modal-backdrop').last().css('z-index', 1060);
     $(this).css('z-index', 1065);
 });
+// Los dos formularios usan los mismos id: al cerrar un modal se vacía para que no se repitan.
+$(document).on('hidden.bs.modal', '#modal_nueva_reserva, #modal_editar_reserva', function () {
+    $(this).find('.modal-body').empty();
+});
+
+/** Cierra el modal de reserva que esté abierto. */
+function cerrarModalReserva() {
+    $('#modal_nueva_reserva, #modal_editar_reserva').filter('.show').modal('hide');
+}
 
 function pintarAccionesEstadoReserva(id, transiciones, estado) {
     var caja = $('#acciones_estado_reserva').empty();
@@ -177,10 +209,11 @@ function pintarAccionesEstadoReserva(id, transiciones, estado) {
 
 function cargarConductoresReserva(codigoCliente, seleccionado) {
     var select = $('#res_conductor');
-    $.getJSON('reservas/acciones/conductores_reserva.php', {codigo_cliente: codigoCliente}, function (lista) {
+    $.getJSON('clientes/acciones/listar_conductores.php', {id_cliente: codigoCliente, activos: 1}, function (resp) {
+        var lista = resp.data || [];
         select.find('option:not(:first)').remove();
         lista.forEach(function (c) {
-            var texto = c.nombre + (c.documento ? ' · ' + c.documento : '') + ' · carné ' + (c.carnet_tipo || '—') + (c.principal == 1 ? ' (principal)' : '');
+            var texto = (c.nombre + ' ' + c.apellidos).trim() + (c.documento ? ' · ' + c.documento : '') + ' · carné ' + (c.carnet_tipo || '—') + (c.principal == 1 ? ' (principal)' : '');
             select.append($('<option>').val(c.id_conductor).text(texto).attr('data-caducidad', c.carnet_fecha_caducidad || ''));
         });
         if (seleccionado) {
@@ -245,7 +278,7 @@ var temporizadorDisponibilidad = null;
 function comprobarDisponibilidadReserva() {
     recalcularTotalReserva(false);
     infoConductorReserva();
-    var form = $('#form_reserva');
+    var form = formularioReserva();
     var estado = form.data('estado');
     var caja = $('#res_disponibilidad');
     if (['devuelta', 'cancelada'].indexOf(estado) !== -1) {
@@ -277,7 +310,7 @@ function comprobarDisponibilidadReserva() {
     }, 300);
 }
 
-function guardarReserva() {
+function enviarFormularioReserva(url) {
     if (!$('#res_cliente').val()) {
         Swal.fire({title: 'Elija el cliente.', icon: 'error', confirmButtonText: 'Cerrar'});
         return;
@@ -289,10 +322,10 @@ function guardarReserva() {
     if ($('#res_total').attr('data-manual') != 1) {
         $('#res_total').val('');   // el servidor calcula precio × días
     }
-    var datos = $('#form_reserva').serialize();
+    var datos = formularioReserva().serialize();
     recalcularTotalReserva(false);
     $.ajax({
-        url: 'reservas/acciones/guardar_reserva.php',
+        url: url,
         method: 'POST',
         dataType: 'json',
         data: datos,
@@ -301,7 +334,7 @@ function guardarReserva() {
                 Swal.fire({title: 'No se pudo guardar', html: resTexto(resp.message), icon: 'error', confirmButtonText: 'Cerrar'});
                 return;
             }
-            $('#modal_reserva').modal('hide');
+            cerrarModalReserva();
             Swal.fire({title: resp.message, icon: 'success', timer: 1500, showConfirmButton: false});
             RESERVA_CONFIG.alGuardar(resp);
         },
@@ -309,6 +342,16 @@ function guardarReserva() {
             Swal.fire({title: (xhr.responseJSON || {}).message || 'No se pudo guardar.', icon: 'error'});
         }
     });
+}
+
+/** CREAR: guarda el alta. */
+function guardarReserva() {
+    enviarFormularioReserva('reservas/acciones/crear_reserva.php');
+}
+
+/** EDITAR: guarda los cambios. */
+function editarReserva() {
+    enviarFormularioReserva('reservas/acciones/editar_reserva.php');
 }
 
 /* ---------------------------------------------------------------------- */
@@ -334,7 +377,7 @@ function ahoraLocal() {
  * (si no se da, se toma del formulario abierto).
  */
 function cambiarEstadoReserva(id, estado, info) {
-    info = info || {km_vehiculo: $('#form_reserva').attr('data-km-vehiculo'), km_salida: $('#form_reserva').attr('data-km-salida')};
+    info = info || {km_vehiculo: formularioReserva().attr('data-km-vehiculo'), km_salida: formularioReserva().attr('data-km-salida')};
     var opciones = {
         title: '¿' + {confirmada: 'Confirmar', pendiente: 'Volver a pendiente'}[estado] + ' la reserva nº ' + id + '?',
         icon: 'question', showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'No'
@@ -384,7 +427,7 @@ function cambiarEstadoReserva(id, estado, info) {
                 Swal.fire({title: resp.success ? resp.message : 'No se pudo cambiar el estado', html: resp.success ? '' : resTexto(resp.message),
                     icon: resp.success ? 'success' : 'error', timer: resp.success ? 1800 : undefined});
                 if (resp.success) {
-                    $('#modal_reserva').modal('hide');
+                    cerrarModalReserva();
                     RESERVA_CONFIG.alGuardar(resp);
                 }
             },
@@ -408,7 +451,7 @@ function borrarReserva(id) {
             success: function (resp) {
                 Swal.fire({title: resp.message, icon: resp.success ? 'success' : 'error', timer: resp.success ? 1500 : undefined});
                 if (resp.success) {
-                    $('#modal_reserva').modal('hide');
+                    cerrarModalReserva();
                     RESERVA_CONFIG.alGuardar(resp);
                 }
             },
@@ -449,9 +492,9 @@ function listarReservasFicha(contenedor, params) {
                 : resTexto(r.cliente) + (r.conductor ? '<br><small class="text-muted"><i class="fa-solid fa-id-card"></i> ' + resTexto(r.conductor) + '</small>' : '');
             var retraso = r.retraso === 'devolucion' ? ' <span class="badge bg-danger">Sin devolver</span>' : (r.retraso === 'recogida' ? ' <span class="badge bg-danger">Sin recoger</span>' : '');
             var id = parseInt(r.id_reserva, 10);
-            return '<tr ondblclick="modalReserva(' + id + ')"><td class="text-end">' + id + '</td><td>' + resFechaHora(r.fecha_recogida) + '</td><td>' + resFechaHora(r.fecha_devolucion) +
+            return '<tr ondblclick="modalEditarReserva(' + id + ')"><td class="text-end">' + id + '</td><td>' + resFechaHora(r.fecha_recogida) + '</td><td>' + resFechaHora(r.fecha_devolucion) +
                 '</td><td>' + quien + '</td><td>' + badgeEstadoReserva(r.estado) + retraso + '</td><td class="text-end">' + r.dias + '</td><td class="text-end">' + resEuros(r.total) +
-                '</td><td><button type="button" class="btn btn-warning btn-sm" onclick="modalReserva(' + id + ')"><i class="fa-solid fa-pen-to-square"></i></button></td></tr>';
+                '</td><td><button type="button" class="btn btn-warning btn-sm" onclick="modalEditarReserva(' + id + ')"><i class="fa-solid fa-pen-to-square"></i></button></td></tr>';
         });
         caja.html('<div class="table-responsive"><table class="table table-sm table-striped align-middle">' +
             '<thead><tr><th class="text-end">Nº</th><th>Recogida</th><th>Devolución</th><th>' + (porCliente ? 'Vehículo' : 'Cliente') + '</th><th>Estado</th><th class="text-end">Días</th><th class="text-end">Total</th><th></th></tr></thead>' +

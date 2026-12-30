@@ -367,3 +367,49 @@ function enteroReservaONull($valor)
     }
     return ctype_digit($valor) ? (int)$valor : false;
 }
+
+/** Columnas de `reservas` que se guardan desde el formulario. */
+const COLUMNAS_FORMULARIO_RESERVA = ['id_vehiculo', 'codigo_cliente', 'id_conductor', 'fecha_recogida', 'fecha_devolucion',
+    'lugar_recogida', 'lugar_devolucion', 'precio_dia', 'dias', 'total', 'fianza', 'obs'];
+
+/**
+ * Comprobaciones comunes de crear_reserva.php y editar_reserva.php sobre los campos ya
+ * leídos con reservaLeerFormulario(): cliente (y si tiene las reservas bloqueadas),
+ * vehículo, conductor y disponibilidad; completa los importes.
+ *   $estado         estado con el que queda la reserva
+ *   $cambiaCliente / $cambiaVehiculo   en un alta, true
+ *   $excluirReserva la reserva que se edita (0 en un alta), para no chocar consigo misma
+ * Devuelve [campos, null, []] o [[], mensaje de error, conflictos].
+ */
+function reservaComprobarGuardado(mysqli $conex, array $c, string $estado, bool $cambiaCliente, bool $cambiaVehiculo, int $excluirReserva = 0): array
+{
+    $stmt = $conex->prepare("SELECT bloquear_ventas FROM clientes WHERE codigo_cliente = ?");
+    $stmt->bind_param('i', $c['codigo_cliente']);
+    $stmt->execute();
+    $cliente = $stmt->get_result()->fetch_assoc();
+    if (!$cliente) {
+        return [[], 'El cliente no existe.', []];
+    }
+    // Cliente con las reservas bloqueadas (ficha del cliente, datos financieros): no se le hacen reservas nuevas.
+    if ($cliente['bloquear_ventas'] === 's' && $cambiaCliente) {
+        return [[], 'Este cliente tiene las reservas bloqueadas (ver su ficha).', []];
+    }
+    $vehiculo = vehiculoParaReserva($conex, $c['id_vehiculo']);
+    if (!$vehiculo) {
+        return [[], 'El vehículo no existe.', []];
+    }
+    if ($vehiculo['estado'] === 'baja' && $cambiaVehiculo) {
+        return [[], 'El vehículo está dado de baja.', []];
+    }
+    if (in_array($estado, ESTADOS_RESERVA_OCUPAN, true)) {
+        $error = reservaValidarConductor($conex, $c['id_conductor'], $c['codigo_cliente'], $c['fecha_devolucion']);
+        if ($error !== null) {
+            return [[], $error, []];
+        }
+        $conflictos = reservaConflictos($conex, $c['id_vehiculo'], $c['fecha_recogida'], $c['fecha_devolucion'], $excluirReserva);
+        if ($conflictos) {
+            return [[], 'El vehículo no está libre en esas fechas: ' . implode('; ', $conflictos), $conflictos];
+        }
+    }
+    return [reservaCompletarImportes($c, $vehiculo), null, []];
+}

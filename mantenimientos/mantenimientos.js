@@ -1,7 +1,7 @@
 /*
- * Mantenimientos: modal de alta / edición y utilidades de presentación.
- * Requiere mantenimientos/modal_mantenimiento.php (define ESTADOS_MANTENIMIENTO
- * y MANTENIMIENTO_CONFIG). Cada página asigna MANTENIMIENTO_CONFIG.alGuardar(resp),
+ * Mantenimientos: modales de alta y de edición y utilidades de presentación.
+ * Lo carga mantenimientos/modal_mantenimiento.php, que define ESTADOS_MANTENIMIENTO
+ * y MANTENIMIENTO_CONFIG. Cada página asigna MANTENIMIENTO_CONFIG.alGuardar(resp),
  * que recibe la respuesta de guardar o borrar (incluye resp.vehiculo con
  * km_actuales, estado y fecha_itv ya actualizados).
  */
@@ -55,67 +55,88 @@ function badgeAviso(aviso) {
 }
 
 /**
- * Abre el modal. id = 0 para un alta; opciones (solo alta):
+ * CREAR. Abre el modal de alta. opciones:
  *   {id_vehiculo, id_tipo_mantenimiento, fijar_vehiculo, estado, descripcion}
  */
-function modalMantenimiento(id, opciones) {
+function modalNuevoMantenimiento(opciones) {
     opciones = opciones || {};
     $.ajax({
-        url: 'mantenimientos/body_mantenimiento.php',
+        url: 'mantenimientos/body_crear_mantenimiento.php',
         method: 'POST',
         data: {
-            id_mantenimiento: id || 0,
             id_vehiculo: opciones.id_vehiculo || 0,
             id_tipo_mantenimiento: opciones.id_tipo_mantenimiento || 0,
             fijar_vehiculo: opciones.fijar_vehiculo ? 1 : 0
         },
         success: function (html) {
-            var modal = $('#modal_mantenimiento');
-            $('#titulo_mantenimiento').text(id ? 'Mantenimiento' : 'Nuevo mantenimiento');
-            $('#body_modal_mantenimiento').html(html);
+            $('#body_modal_nuevo_mantenimiento').html(html);
             if (opciones.estado) {
                 $('#mant_estado').val(opciones.estado);
             }
             if (opciones.descripcion) {
                 $('#mant_descripcion').val(opciones.descripcion);
             }
-            $('#btn_guardar_mantenimiento').toggle(id ? MANTENIMIENTO_CONFIG.puedeEditar : MANTENIMIENTO_CONFIG.puedeCrear);
-
-            if ($('#mant_vehiculo').is('select')) {
-                $('#mant_vehiculo').select2({
-                    theme: 'bootstrap-5', dropdownParent: modal, width: '100%', placeholder: 'Matrícula, marca o modelo',
-                    ajax: {
-                        url: 'vehiculos/acciones/select2_vehiculos.php', dataType: 'json', delay: 250,
-                        data: params => ({q: params.term || '', incluir_bajas: 1}),
-                        processResults: data => ({results: data})
-                    }
-                }).on('select2:select', function (e) {
-                    $(this).find('option:selected').attr('data-km', e.params.data.km_actuales);
-                    actualizarKmVehiculoMantenimiento();
-                });
-            }
-            $('#mant_taller').select2({
-                theme: 'bootstrap-5', dropdownParent: modal, width: '100%', allowClear: true, placeholder: 'Sin taller',
-                ajax: {
-                    url: 'proveedores/acciones/select2_proveedores.php', dataType: 'json', delay: 250,
-                    data: params => ({q: params.term || ''}),
-                    processResults: data => ({results: data})
-                }
-            });
-            cambiarEstadoMantenimiento();
-            actualizarKmVehiculoMantenimiento();
-            modal.modal('show');
+            prepararFormularioMantenimiento($('#modal_nuevo_mantenimiento'));
         },
-        error: function (xhr) {
-            Swal.fire({title: (xhr.responseJSON || {}).message || 'No se pudo abrir el mantenimiento.', icon: 'error'});
-        }
+        error: errorAbrirMantenimiento
     });
 }
 
+/** EDITAR. Abre el modal de edición de un mantenimiento. */
+function modalEditarMantenimiento(id) {
+    $.ajax({
+        url: 'mantenimientos/body_editar_mantenimiento.php',
+        method: 'POST',
+        data: {id_mantenimiento: id},
+        success: function (html) {
+            $('#body_modal_editar_mantenimiento').html(html);
+            $('#btn_modal_editar_mantenimiento').toggle(MANTENIMIENTO_CONFIG.puedeEditar);
+            prepararFormularioMantenimiento($('#modal_editar_mantenimiento'));
+        },
+        error: errorAbrirMantenimiento
+    });
+}
+
+function errorAbrirMantenimiento(xhr) {
+    Swal.fire({title: (xhr.responseJSON || {}).message || 'No se pudo abrir el mantenimiento.', icon: 'error'});
+}
+
+/** Selectores, rótulos y avisos del formulario recién cargado; muestra el modal. */
+function prepararFormularioMantenimiento(modal) {
+    if ($('#mant_vehiculo').is('select')) {
+        $('#mant_vehiculo').select2({
+            theme: 'bootstrap-5', dropdownParent: modal, width: '100%', placeholder: 'Matrícula, marca o modelo',
+            ajax: {
+                url: 'vehiculos/acciones/select2_vehiculos.php', dataType: 'json', delay: 250,
+                data: params => ({q: params.term || '', incluir_bajas: 1}),
+                processResults: data => ({results: data})
+            }
+        }).on('select2:select', function (e) {
+            $(this).find('option:selected').attr('data-km', e.params.data.km_actuales);
+            actualizarKmVehiculoMantenimiento();
+        });
+    }
+    $('#mant_taller').select2({
+        theme: 'bootstrap-5', dropdownParent: modal, width: '100%', allowClear: true, placeholder: 'Sin taller',
+        ajax: {
+            url: 'proveedores/acciones/select2_proveedores.php', dataType: 'json', delay: 250,
+            data: params => ({q: params.term || ''}),
+            processResults: data => ({results: data})
+        }
+    });
+    cambiarEstadoMantenimiento();
+    actualizarKmVehiculoMantenimiento();
+    modal.modal('show');
+}
+
 // Encima de otro modal (la ficha del vehículo) el fondo debe tapar también la ficha.
-$(document).on('shown.bs.modal', '#modal_mantenimiento', function () {
+$(document).on('shown.bs.modal', '#modal_nuevo_mantenimiento, #modal_editar_mantenimiento', function () {
     $('.modal-backdrop').last().css('z-index', 1060);
     $(this).css('z-index', 1065);
+});
+// Los dos formularios usan los mismos id: al cerrar un modal se vacía para que no se repitan.
+$(document).on('hidden.bs.modal', '#modal_nuevo_mantenimiento, #modal_editar_mantenimiento', function () {
+    $(this).find('.modal-body').empty();
 });
 
 function kmActualesVehiculoMantenimiento() {
@@ -180,26 +201,30 @@ function sugerirProximoMantenimiento() {
     $('#mant_sugerencia').html(notas.join(' '));
 }
 
-function guardarMantenimiento() {
+function validarFormularioMantenimiento() {
     if (!$('#mant_vehiculo').val()) {
         Swal.fire({title: 'Elija el vehículo.', icon: 'error', confirmButtonText: 'Cerrar'});
-        return;
+        return false;
     }
     if (!$('#mant_tipo').val() && !$.trim($('#mant_descripcion').val())) {
         Swal.fire({title: 'Indique el tipo de mantenimiento o una descripción.', icon: 'error', confirmButtonText: 'Cerrar'});
-        return;
+        return false;
     }
+    return true;
+}
+
+function enviarFormularioMantenimiento(url, formulario, modal) {
     $.ajax({
-        url: 'mantenimientos/acciones/guardar_mantenimiento.php',
+        url: url,
         method: 'POST',
         dataType: 'json',
-        data: $('#form_mantenimiento').serialize(),
+        data: formulario.serialize(),
         success: function (resp) {
             if (!resp.success) {
                 Swal.fire({title: resp.message, icon: 'error', confirmButtonText: 'Cerrar'});
                 return;
             }
-            $('#modal_mantenimiento').modal('hide');
+            modal.modal('hide');
             Swal.fire({title: resp.message, icon: 'success', timer: 1500, showConfirmButton: false});
             MANTENIMIENTO_CONFIG.alGuardar(resp);
         },
@@ -209,6 +234,21 @@ function guardarMantenimiento() {
     });
 }
 
+/** CREAR: guarda el alta. */
+function guardarMantenimiento() {
+    if (validarFormularioMantenimiento()) {
+        enviarFormularioMantenimiento('mantenimientos/acciones/crear_mantenimiento.php', $('#form_crear_mantenimiento'), $('#modal_nuevo_mantenimiento'));
+    }
+}
+
+/** EDITAR: guarda los cambios. */
+function editarMantenimiento() {
+    if (validarFormularioMantenimiento()) {
+        enviarFormularioMantenimiento('mantenimientos/acciones/editar_mantenimiento.php', $('#form_editar_mantenimiento'), $('#modal_editar_mantenimiento'));
+    }
+}
+
+/** BORRAR */
 function borrarMantenimiento(id) {
     Swal.fire({
         title: '¿Borrar este mantenimiento?',

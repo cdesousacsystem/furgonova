@@ -1,32 +1,13 @@
 <?php require_once __DIR__ . '/../includes/auth_ajax.php';
-require_once __DIR__ . "/../includes/conex.php";
-require_once __DIR__ . "/../includes/funciones.php";
-require_once __DIR__ . "/../includes/mantenimientos.php";
-requerirAlgunPermiso(['ver_submenu_flota_mantenimientos', 'ver_submenu_flota_vehiculos']);
-
-// Formulario de alta / edición de un mantenimiento.
-//   id_mantenimiento=N            editar
-//   id_vehiculo, id_tipo_mantenimiento   valores iniciales del alta
-//   fijar_vehiculo=1              desde la ficha del vehículo: no se puede cambiar
-$id = (int)($_POST['id_mantenimiento'] ?? 0);
-$m = [
-    'id_mantenimiento' => 0, 'id_vehiculo' => (int)($_POST['id_vehiculo'] ?? 0),
-    'id_tipo_mantenimiento' => (int)($_POST['id_tipo_mantenimiento'] ?? 0) ?: null,
-    'estado' => 'programado', 'fecha_inicio' => date('Y-m-d'), 'fecha_fin' => null, 'km' => null,
-    'descripcion' => '', 'coste' => null, 'id_proveedor' => null, 'proxima_fecha' => null, 'proximo_km' => null, 'obs' => '',
-];
-if ($id > 0) {
-    $stmt = $conex->prepare("SELECT * FROM mantenimientos WHERE id_mantenimiento = ?");
-    $stmt->bind_param('i', $id);
-    $stmt->execute();
-    $m = $stmt->get_result()->fetch_assoc();
-    if (!$m) {
-        echo '<div class="alert alert-danger">El mantenimiento no existe.</div>';
-        exit;
-    }
+// Formulario de mantenimiento, común a body_crear_mantenimiento.php y
+// body_editar_mantenimiento.php. Usa:
+//   $m               fila de `mantenimientos` (o los valores iniciales del alta)
+//   $fijarVehiculo   true: el vehículo no se puede cambiar (alta desde su ficha)
+//   $idFormulario    form_crear_mantenimiento | form_editar_mantenimiento
+if (!isset($m, $idFormulario)) {
+    http_response_code(404);
+    exit;
 }
-$fijarVehiculo = !empty($_POST['fijar_vehiculo']);
-
 $vehiculo = null;
 if ($m['id_vehiculo']) {
     $stmt = $conex->prepare("SELECT v.id_vehiculo, v.matricula, v.marca, v.modelo, v.km_actuales, v.estado, t.nombre AS tipo
@@ -49,8 +30,8 @@ $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $textoVehiculo = $vehiculo ? trim($vehiculo['matricula'] . ' · ' . $vehiculo['marca'] . ' ' . $vehiculo['modelo'] . ($vehiculo['tipo'] ? " ({$vehiculo['tipo']})" : '')) : '';
 $decimal = fn($v) => $v === null || $v === '' ? '' : number_format((float)$v, 2, ',', '');
 ?>
-<form id="form_mantenimiento" onsubmit="return false;">
-    <input type="hidden" name="id_mantenimiento" value="<?= (int)$m['id_mantenimiento'] ?>">
+<form id="<?= $idFormulario ?>" onsubmit="return false;">
+    <input type="hidden" id="id_mantenimiento" name="id_mantenimiento" value="<?= (int)$m['id_mantenimiento'] ?>">
     <div class="row">
         <div class="col-md-6 mb-3">
             <label for="mant_vehiculo" class="form-label">Vehículo<span class="required">*</span>:</label>

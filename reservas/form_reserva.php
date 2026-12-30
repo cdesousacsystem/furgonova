@@ -1,39 +1,19 @@
 <?php require_once __DIR__ . '/../includes/auth_ajax.php';
-require_once __DIR__ . "/../includes/conex.php";
-require_once __DIR__ . "/../includes/funciones.php";
-require_once __DIR__ . "/../includes/reservas.php";
-requerirAlgunPermiso(['ver_submenu_reservas_listado', 'ver_submenu_reservas_cronograma', 'ver_submenu_clientes_listado-de-clientes', 'ver_submenu_flota_vehiculos']);
-
-// Formulario de alta / edición de una reserva.
-//   id_reserva=N                                     editar
-//   codigo_cliente, id_vehiculo, fecha_recogida, fecha_devolucion   valores iniciales del alta
-//   fijar_cliente=1 / fijar_vehiculo=1               desde la ficha del cliente o del vehículo
-$id = (int)($_POST['id_reserva'] ?? 0);
-if ($id > 0) {
-    $r = reservaLeer($conex, $id);
-    if (!$r) {
-        echo '<div class="alert alert-danger">La reserva no existe.</div>';
-        exit;
-    }
-} else {
-    $recogida = fechaHoraONull($_POST['fecha_recogida'] ?? '') ?? date('Y-m-d 09:00:00', strtotime('+1 day'));
-    $devolucion = fechaHoraONull($_POST['fecha_devolucion'] ?? '');
-    if ($devolucion === null || $devolucion <= $recogida) {
-        $devolucion = date('Y-m-d H:i:00', strtotime("$recogida +1 day"));
-    }
-    $r = [
-        'id_reserva' => 0, 'estado' => 'pendiente', 'codigo_cliente' => (int)($_POST['codigo_cliente'] ?? 0), 'id_conductor' => null,
-        'id_vehiculo' => (int)($_POST['id_vehiculo'] ?? 0), 'fecha_recogida' => $recogida, 'fecha_devolucion' => $devolucion,
-        'lugar_recogida' => '', 'lugar_devolucion' => '', 'precio_dia' => null, 'dias' => diasAlquiler($recogida, $devolucion),
-        'total' => null, 'fianza' => null, 'obs' => '', 'km_salida' => null, 'km_entrada' => null,
-        'combustible_salida' => null, 'combustible_entrada' => null, 'fecha_entrega_real' => null, 'fecha_devolucion_real' => null,
-    ];
+// Formulario de reserva, común a body_crear_reserva.php y body_editar_reserva.php. Usa:
+//   $r               fila de `reservas` (o los valores iniciales del alta)
+//   $esAlta          true en el alta (muestra el estado inicial)
+//   $idFormulario    form_crear_reserva | form_editar_reserva
+//   $fijarCliente, $fijarVehiculo   el cliente o el vehículo no se pueden cambiar
+if (!isset($r, $esAlta, $idFormulario, $fijarCliente, $fijarVehiculo)) {
+    http_response_code(404);
+    exit;
 }
 $estado = $r['estado'];
 $bloqueaVehiculoCliente = $estado !== 'pendiente' && $estado !== 'confirmada';
 $bloqueaDevolucion = in_array($estado, ['devuelta', 'cancelada'], true);
-$fijarCliente = $bloqueaVehiculoCliente || (!empty($_POST['fijar_cliente']) && $r['codigo_cliente']);
-$fijarVehiculo = $bloqueaVehiculoCliente || (!empty($_POST['fijar_vehiculo']) && $r['id_vehiculo']);
+// Una reserva ya entregada, devuelta o cancelada no cambia de cliente ni de vehículo.
+$fijarCliente = $bloqueaVehiculoCliente || $fijarCliente;
+$fijarVehiculo = $bloqueaVehiculoCliente || $fijarVehiculo;
 
 $cliente = null;
 if ($r['codigo_cliente']) {
@@ -52,11 +32,11 @@ $local = fn($fecha) => $fecha ? str_replace(' ', 'T', substr($fecha, 0, 16)) : '
 $decimal = fn($v) => $v === null || $v === '' ? '' : number_format((float)$v, 2, ',', '');
 $textoVehiculo = $vehiculo ? "{$vehiculo['matricula']} · {$vehiculo['marca']} {$vehiculo['modelo']}" : '';
 ?>
-<form id="form_reserva" onsubmit="return false;" data-id="<?= (int)$r['id_reserva'] ?>" data-estado="<?= $h($estado) ?>"
+<form id="<?= $idFormulario ?>" onsubmit="return false;" data-id="<?= (int)$r['id_reserva'] ?>" data-estado="<?= $h($estado) ?>"
       data-transiciones="<?= $h(json_encode(TRANSICIONES_RESERVA[$estado])) ?>" data-km-vehiculo="<?= $vehiculo ? (int)$vehiculo['km_actuales'] : '' ?>"
       data-km-salida="<?= $h($r['km_salida']) ?>">
-    <input type="hidden" name="id_reserva" value="<?= (int)$r['id_reserva'] ?>">
-    <?php if (!$id): ?>
+    <input type="hidden" id="id_reserva" name="id_reserva" value="<?= (int)$r['id_reserva'] ?>">
+    <?php if ($esAlta): ?>
         <div class="d-flex justify-content-end mb-2">
             <div class="d-flex align-items-center gap-2">
                 <label for="res_estado" class="form-label m-0">Estado inicial:</label>

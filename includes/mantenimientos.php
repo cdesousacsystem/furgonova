@@ -320,3 +320,74 @@ function contarVencimientosPendientes(mysqli $conex): int
 {
     return count(array_filter(vencimientosFlota($conex), fn($a) => !$a['programado']));
 }
+
+/**
+ * Lee y valida el formulario de tipo de mantenimiento (crear_tipo_mantenimiento.php
+ * y editar_tipo_mantenimiento.php). Devuelve [campos, null] o [[], mensaje de error].
+ */
+function tipoMantenimientoLeerFormulario(mysqli $conex, array $entrada, int $excluirId = 0): array
+{
+    $c = [
+        'nombre' => mb_substr(trim((string)($entrada['nombre'] ?? '')), 0, 100, 'UTF-8'),
+        'descripcion' => mb_substr(trim((string)($entrada['descripcion'] ?? '')), 0, 255, 'UTF-8'),
+        'intervalo_km' => enteroONull($entrada['intervalo_km'] ?? ''),
+        'intervalo_meses' => enteroONull($entrada['intervalo_meses'] ?? ''),
+        'es_itv' => !empty($entrada['es_itv']) ? 1 : 0,
+    ];
+    if ($c['nombre'] === '') {
+        return [[], 'El nombre es obligatorio.'];
+    }
+    if ($c['intervalo_km'] === false || $c['intervalo_km'] === 0 || ($c['intervalo_km'] !== null && $c['intervalo_km'] > 1000000)) {
+        return [[], 'El intervalo en km debe ser un número entero mayor que cero.'];
+    }
+    if ($c['intervalo_meses'] === false || $c['intervalo_meses'] === 0 || ($c['intervalo_meses'] !== null && $c['intervalo_meses'] > 120)) {
+        return [[], 'El intervalo en meses debe estar entre 1 y 120.'];
+    }
+    $stmt = $conex->prepare("SELECT 1 FROM tipos_mantenimiento WHERE nombre = ? AND id_tipo_mantenimiento <> ?");
+    $stmt->bind_param('si', $c['nombre'], $excluirId);
+    $stmt->execute();
+    if ($stmt->get_result()->fetch_row()) {
+        return [[], 'Ya existe un tipo de mantenimiento con ese nombre.'];
+    }
+    return [$c, null];
+}
+
+/**
+ * Lee y valida el formulario de mantenimiento para guardarlo (crear_mantenimiento.php
+ * y editar_mantenimiento.php): datos, vehículo, tipo y taller, y completa el próximo.
+ * Devuelve [campos, null] o [[], mensaje de error].
+ */
+function mantenimientoPrepararGuardado(mysqli $conex, array $entrada): array
+{
+    [$c, $error] = mantenimientoLeerFormulario($entrada);
+    if ($error !== null) {
+        return [[], $error];
+    }
+    $stmt = $conex->prepare("SELECT estado FROM vehiculos WHERE id_vehiculo = ?");
+    $stmt->bind_param('i', $c['id_vehiculo']);
+    $stmt->execute();
+    $vehiculo = $stmt->get_result()->fetch_assoc();
+    if (!$vehiculo) {
+        return [[], 'El vehículo no existe.'];
+    }
+    if ($vehiculo['estado'] === 'baja' && $c['estado'] !== 'realizado') {
+        return [[], 'El vehículo está dado de baja: solo se pueden registrar mantenimientos ya realizados.'];
+    }
+    $tipo = tipoMantenimiento($conex, $c['id_tipo_mantenimiento']);
+    if ($c['id_tipo_mantenimiento'] !== null && $tipo === null) {
+        return [[], 'El tipo de mantenimiento no existe.'];
+    }
+    if ($c['id_proveedor'] !== null) {
+        $stmt = $conex->prepare("SELECT 1 FROM proveedores WHERE id = ?");
+        $stmt->bind_param('i', $c['id_proveedor']);
+        $stmt->execute();
+        if (!$stmt->get_result()->fetch_row()) {
+            return [[], 'El taller elegido no existe.'];
+        }
+    }
+    return [mantenimientoCompletarProximo($c, $tipo), null];
+}
+
+/** Columnas de `mantenimientos` que se guardan desde el formulario. */
+const COLUMNAS_FORMULARIO_MANTENIMIENTO = ['id_vehiculo', 'id_tipo_mantenimiento', 'estado', 'fecha_inicio', 'fecha_fin', 'km',
+    'descripcion', 'coste', 'id_proveedor', 'proxima_fecha', 'proximo_km', 'obs'];

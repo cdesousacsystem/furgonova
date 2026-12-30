@@ -1,45 +1,26 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
-require_once "../../includes/conex.php";
+require_once __DIR__ . "/../../includes/conex.php";
 
-$conexion = new mysqli(BD_HOST, BD_USER, BD_PSW, BD_NAME);
-if ($conexion->connect_error) {
-    die("Error de conexión: " . $conexion->connect_error);
-}
-mysqli_set_charset($conexion, "utf8");
-
-// Obtener el término de búsqueda si existe
-$searchTerm = isset($_GET['q']) ? $_GET['q'] : '';
-
-// Consulta para obtener los clientes
-if ($searchTerm != '') {
-    $sql = "SELECT codigo_cliente, nombre, apellidos, bloquear_ventas, avisos , cif
-            FROM clientes 
-            WHERE nombre LIKE ? 
-               OR apellidos LIKE ?
-               OR CONCAT(nombre, ' ', apellidos) LIKE ?
-            ORDER BY nombre";
-
-    $stmt = $conexion->prepare($sql);
-    $searchTerm = "%$searchTerm%";
-    $stmt->bind_param("sss", $searchTerm, $searchTerm, $searchTerm);
+// select2 de clientes (presupuestos, facturas, cobros y reservas): ?q=texto
+// Busca por nombre, apellidos, documento, teléfonos y por los conductores del cliente.
+// Para preseleccionar una opción, get_cliente_by_id.php.
+// Sin cabecera JSON: algunas pantallas antiguas hacen JSON.parse() de la respuesta.
+$termino = trim((string)($_GET['q'] ?? ''));
+$campos = "c.codigo_cliente AS id, TRIM(CONCAT(c.nombre, ' ', c.apellidos)) AS text, c.cif, c.movil, c.telefono,
+           c.bloquear_ventas, c.avisos,
+           (SELECT COUNT(*) FROM clientes_conductores cd WHERE cd.codigo_cliente = c.codigo_cliente AND cd.activo = 1) AS conductores";
+if ($termino !== '') {
+    $patron = '%' . str_replace(' ', '%', $termino) . '%';
+    $stmt = $conex->prepare(
+        "SELECT $campos FROM clientes c
+          WHERE CONCAT_WS(' ', c.nombre, c.apellidos, c.cif, c.movil, c.telefono) LIKE ?
+             OR EXISTS (SELECT 1 FROM clientes_conductores cd WHERE cd.codigo_cliente = c.codigo_cliente
+                         AND CONCAT_WS(' ', cd.nombre, cd.apellidos, cd.documento) LIKE ?)
+       ORDER BY c.nombre, c.apellidos"
+    );
+    $stmt->bind_param('ss', $patron, $patron);
 } else {
-    $sql = "SELECT * FROM clientes ORDER BY nombre";
-    $stmt = $conexion->prepare($sql);
+    $stmt = $conex->prepare("SELECT $campos FROM clientes c ORDER BY c.nombre, c.apellidos");
 }
-
 $stmt->execute();
-$resultado = $stmt->get_result();
-
-$clientes = array();
-
-if ($resultado->num_rows > 0) {
-    // Obtener datos de cada fila
-    while($row = $resultado->fetch_assoc()) {
-        $clientes[] = array("id" => $row["codigo_cliente"], "text" => $row["nombre"] . " " . $row["apellidos"], "cif" => $row["cif"], "bloquear_ventas" => $row["bloquear_ventas"], "avisos" => $row["avisos"]);
-    }
-}
-
-$conexion->close();
-
-// Devolver los datos en formato JSON
-echo json_encode($clientes);
+echo json_encode($stmt->get_result()->fetch_all(MYSQLI_ASSOC));
