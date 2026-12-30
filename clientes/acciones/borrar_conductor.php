@@ -7,7 +7,7 @@ header('Content-Type: application/json; charset=utf-8');
 $idConductor = (int)($_POST['id_conductor'] ?? 0);
 $idCliente = (int)($_POST['id_cliente'] ?? 0);
 
-// TODO Fase 4: si el conductor figura en alguna reserva, darlo de baja (activo = 0) en lugar de borrarlo.
+// Si figura en alguna reserva no se borra: se da de baja (activo = 0) y se conserva en el historial.
 $conex->begin_transaction();
 try {
     $stmt = $conex->prepare("SELECT principal FROM clientes_conductores WHERE id_conductor = ? AND codigo_cliente = ? FOR UPDATE");
@@ -20,7 +20,13 @@ try {
         exit;
     }
 
-    $stmt = $conex->prepare("DELETE FROM clientes_conductores WHERE id_conductor = ? AND codigo_cliente = ?");
+    $stmt = $conex->prepare("SELECT COUNT(*) FROM reservas WHERE id_conductor = ?");
+    $stmt->bind_param('i', $idConductor);
+    $stmt->execute();
+    $enReservas = (int)$stmt->get_result()->fetch_row()[0];
+    $stmt = $conex->prepare($enReservas > 0
+        ? "UPDATE clientes_conductores SET activo = 0, principal = 0 WHERE id_conductor = ? AND codigo_cliente = ?"
+        : "DELETE FROM clientes_conductores WHERE id_conductor = ? AND codigo_cliente = ?");
     $stmt->bind_param('ii', $idConductor, $idCliente);
     $stmt->execute();
 
@@ -42,4 +48,6 @@ try {
     exit;
 }
 
-echo json_encode(['success' => true, 'message' => 'Conductor borrado correctamente.']);
+echo json_encode(['success' => true, 'message' => $enReservas > 0
+    ? 'El conductor figura en reservas: se ha dado de baja en lugar de borrarlo.'
+    : 'Conductor borrado correctamente.']);

@@ -12,8 +12,10 @@ Scripts para crear la BD desde cero. Se ejecutan **en este orden**:
 | `05_clientes.sql` | Fase 1: `clientes` a InnoDB/utf8 con tipo de documento y nacionalidad, tabla `clientes_conductores` y sus permisos. Retira tablas y permisos que ya no se usan. |
 | `06_flota.sql` | Fase 2: `tipos_vehiculo` (con 4 tipos de partida), `vehiculos` y permisos del menú Flota. |
 | `07_mantenimiento.sql` | Fase 3: `tipos_mantenimiento` (con 6 tipos de partida, entre ellos la ITV), `mantenimientos` y permisos del grupo Mantenimiento. |
+| `08_reservas.sql` | Fase 4: `reservas` (cliente, conductor, vehículo, fechas, precio, fianza, km y combustible a la salida y a la vuelta) y permisos del menú Reservas. |
+| `09_quitar_carga_vehiculos.sql` | Quita de `vehiculos` la carga útil y el volumen de carga, y los m³ de las descripciones de serie de los tipos. |
 
-Las fases siguientes añadirán sus scripts con números correlativos (`08_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
+Las fases siguientes añadirán sus scripts con números correlativos (`10_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
 
 ## Instalación
 

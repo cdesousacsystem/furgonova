@@ -98,6 +98,7 @@
 </div>
 
 <?php include __DIR__ . '/../mantenimientos/modal_mantenimiento.php'; ?>
+<?php include __DIR__ . '/../reservas/modal_reserva.php'; ?>
 <script>
     var DOCUMENTACION_FICHA = {acciones: 'vehiculos/acciones/', parametroId: 'id_vehiculo', campoId: '#id_vehiculo'};
 </script>
@@ -258,14 +259,9 @@
                 },
                 {data: 'tipo', title: 'Tipo', defaultContent: '', render: $.fn.dataTable.render.text()},
                 {
-                    data: null, title: 'Capacidad', orderable: false,
+                    data: null, title: 'Plazas', orderable: false,
                     render: function (d, type, v) {
-                        var partes = [];
-                        if (v.volumen_m3) {
-                            partes.push(parseFloat(v.volumen_m3).toLocaleString('es-ES') + ' m³');
-                        }
-                        partes.push(v.plazas + ' plazas');
-                        return partes.join(' · ') + (type === 'display' ? '<br><small class="text-muted">' + textoSeguro(v.combustible) + '</small>' : '');
+                        return v.plazas + ' plazas' + (type === 'display' ? '<br><small class="text-muted">' + textoSeguro(v.combustible) + '</small>' : '');
                     }
                 },
                 {
@@ -457,6 +453,7 @@
                 $('#modal_editar_vehiculo').modal('show');
                 listarDirectorios('');
                 listarMantenimientosVehiculo();
+                listarReservasFicha('#reservas_ficha_vehiculo', {id_vehiculo: id});
                 if (tabInicial && document.getElementById(tabInicial + '-tab')) {
                     bootstrap.Tab.getOrCreateInstance(document.getElementById(tabInicial + '-tab')).show();
                 }
@@ -519,6 +516,22 @@
             });
         });
     }
+
+    /* ------------------------------------------------------------------ */
+    /* RESERVAS (pestaña de la ficha)                                      */
+    /* ------------------------------------------------------------------ */
+    RESERVA_CONFIG.alGuardar = function () {
+        var id = $('#id_vehiculo').val();
+        listarReservasFicha('#reservas_ficha_vehiculo', {id_vehiculo: id});
+        // Entregar o devolver cambia el estado y los km del vehículo: se reflejan en DATOS
+        $.getJSON('vehiculos/acciones/select2_vehiculos.php', {id: id}, function (v) {
+            if (v && v.id) {
+                $('#vehiculo_estado').val(v.estado);
+                $('#vehiculo_km').val(v.km_actuales);
+            }
+        });
+        avisarDesdeOpener();
+    };
 
     /* ------------------------------------------------------------------ */
     /* MANTENIMIENTOS (pestaña de la ficha)                                */

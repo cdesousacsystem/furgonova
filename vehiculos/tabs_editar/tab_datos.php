@@ -85,16 +85,6 @@ $placeholderFianza = $tipoActual ? 'Del tipo: ' . number_format((float)$tipoActu
                value="<?= (int)$vehiculo['plazas'] ?>">
     </div>
     <div class="col-md-2 mb-2">
-        <label for="vehiculo_volumen" class="form-label">Volumen de carga (m³):</label>
-        <input type="text" inputmode="decimal" class="form-control form-control-sm" id="vehiculo_volumen" name="volumen_m3"
-               value="<?= $numero('volumen_m3') ?>">
-    </div>
-    <div class="col-md-2 mb-2">
-        <label for="vehiculo_carga" class="form-label">Carga útil (kg):</label>
-        <input type="number" class="form-control form-control-sm" id="vehiculo_carga" name="carga_kg" min="0" step="1"
-               value="<?= $hv('carga_kg') ?>">
-    </div>
-    <div class="col-md-2 mb-2">
         <label for="vehiculo_combustible" class="form-label">Combustible:</label>
         <select class="form-select form-select-sm" id="vehiculo_combustible" name="combustible">
             <?php foreach (COMBUSTIBLES_VEHICULO as $combustible): ?>

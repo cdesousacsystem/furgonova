@@ -56,7 +56,7 @@ $decimal = fn($v) => $v === null || $v === '' ? '' : number_format((float)$v, 2,
             <label for="mant_vehiculo" class="form-label">Vehículo<span class="required">*</span>:</label>
             <?php if ($fijarVehiculo && $vehiculo): ?>
                 <input type="hidden" id="mant_vehiculo" name="id_vehiculo" value="<?= (int)$vehiculo['id_vehiculo'] ?>" data-km="<?= (int)$vehiculo['km_actuales'] ?>">
-                <div class="form-control bg-light"><?= $h($textoVehiculo) ?></div>
+                <input type="text" class="form-control bg-light" value="<?= $h($textoVehiculo) ?>" readonly tabindex="-1">
             <?php else: ?>
                 <select class="form-select" id="mant_vehiculo" name="id_vehiculo">
                     <?php if ($vehiculo): ?>

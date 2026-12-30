@@ -8,7 +8,15 @@ header('Content-Type: application/json; charset=utf-8');
 $idCliente = (int)($_POST['id_cliente'] ?? 0);
 
 // Un cliente con documentos de venta no se borra (se conservan por obligación fiscal).
-// TODO Fase 4: tampoco si tiene reservas.
+// Tampoco si tiene reservas (son el historial del cliente y de los vehículos).
+$stmt = $conex->prepare("SELECT COUNT(*) FROM reservas WHERE codigo_cliente = ?");
+$stmt->bind_param('i', $idCliente);
+$stmt->execute();
+$reservas = (int)$stmt->get_result()->fetch_row()[0];
+if ($reservas > 0) {
+    echo json_encode(['success' => false, 'message' => "No se puede borrar: el cliente tiene $reservas reserva(s)."]);
+    exit;
+}
 foreach (['presupuestos' => 'presupuestos', 'facturas' => 'facturas', 'cobros' => 'cobros'] as $tabla => $descripcion) {
     $stmt = $conex->prepare("SELECT 1 FROM `$tabla` WHERE codigo_cliente = ? LIMIT 1");
     $codigo = (string)$idCliente; // en estas tablas codigo_cliente es varchar

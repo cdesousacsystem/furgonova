@@ -1,0 +1,369 @@
+<?php
+/**
+ * Reservas: lectura del formulario, días y precio, disponibilidad del
+ * vehículo (otras reservas y mantenimientos), conductor, y cambios de estado
+ * con su efecto en el vehículo. Lo usan reservas/, clientes/ y vehiculos/.
+ */
+require_once __DIR__ . '/vehiculos.php';
+
+/** Estados => [texto, clase del badge, color de la barra del cronograma]. */
+const ESTADOS_RESERVA = [
+    'pendiente' => ['Pendiente', 'bg-warning text-dark', '#f0ad4e'],
+    'confirmada' => ['Confirmada', 'bg-primary', '#0d6efd'],
+    'entregada' => ['Entregada', 'bg-success', '#198754'],
+    'devuelta' => ['Devuelta', 'bg-secondary', '#6c757d'],
+    'cancelada' => ['Cancelada', 'bg-danger', '#dc3545'],
+];
+
+/** A qué estados se puede pasar desde cada uno. */
+const TRANSICIONES_RESERVA = [
+    'pendiente' => ['confirmada', 'cancelada'],
+    'confirmada' => ['pendiente', 'entregada', 'cancelada'],
+    'entregada' => ['devuelta'],
+    'devuelta' => [],
+    'cancelada' => ['pendiente'],
+];
+
+/** Estados en los que la reserva ocupa el vehículo. */
+const ESTADOS_RESERVA_OCUPAN = ['pendiente', 'confirmada', 'entregada'];
+
+/** Estados en los que se pueden cambiar vehículo y fechas (también arrastrando en el cronograma). */
+const ESTADOS_RESERVA_MOVIBLES = ['pendiente', 'confirmada'];
+
+/** Una reserva entregada que se pasa de fecha sin devolver ocupa el vehículo hasta estas horas después de ahora. */
+const HORAS_BLOQUEO_SIN_DEVOLVER = 24;
+
+/** Minutos de cortesía: devolver hasta 59 min tarde no cuenta como un día más. */
+const MINUTOS_CORTESIA_RESERVA = 59;
+
+/** Duración máxima de una reserva, en días. */
+const DIAS_MAXIMOS_RESERVA = 366;
+
+/** Niveles del depósito (octavos) => texto. */
+const NIVELES_COMBUSTIBLE = [0 => 'Vacío', 1 => '1/8', 2 => '1/4', 3 => '3/8', 4 => '1/2', 5 => '5/8', 6 => '3/4', 7 => '7/8', 8 => 'Lleno'];
+
+/** "2026-12-30T09:00", "2026-12-30 09:00[:ss]" -> "2026-12-30 09:00:00"; null si no es válida. */
+function fechaHoraONull($valor): ?string
+{
+    $valor = str_replace('T', ' ', trim((string)$valor));
+    foreach (['!Y-m-d H:i:s', '!Y-m-d H:i'] as $formato) {
+        $f = DateTime::createFromFormat($formato, $valor);
+        if ($f && $f->format(substr($formato, 1)) === $valor) {
+            return $f->format('Y-m-d H:i:00');
+        }
+    }
+    return null;
+}
+
+/** Días que se cobran: cada 24 h o fracción (con los minutos de cortesía), mínimo 1. */
+function diasAlquiler(string $recogida, string $devolucion): int
+{
+    $segundos = strtotime($devolucion) - strtotime($recogida) - MINUTOS_CORTESIA_RESERVA * 60;
+    return max(1, (int)ceil($segundos / 86400));
+}
+
+/** Datos del vehículo para una reserva: tarifa aplicada (propia o del tipo), estado y km. */
+function vehiculoParaReserva(mysqli $conex, int $idVehiculo): ?array
+{
+    $stmt = $conex->prepare(
+        "SELECT v.id_vehiculo, v.matricula, v.marca, v.modelo, v.estado, v.km_actuales,
+                COALESCE(v.precio_dia, t.precio_dia_base, 0) AS precio_dia,
+                COALESCE(v.fianza, t.fianza_base, 0) AS fianza
+           FROM vehiculos v LEFT JOIN tipos_vehiculo t ON t.id_tipo_vehiculo = v.id_tipo_vehiculo
+          WHERE v.id_vehiculo = ?"
+    );
+    $stmt->bind_param('i', $idVehiculo);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc() ?: null;
+}
+
+/**
+ * Convierte el formulario de reserva en [columna => valor] de `reservas`.
+ * precio_dia, fianza y total quedan en null si vienen vacíos (los completa reservaCompletarImportes).
+ *
+ * @return array{0: array<string, mixed>, 1: ?string} [campos, error]
+ */
+function reservaLeerFormulario(array $entrada): array
+{
+    $c = [
+        'id_vehiculo' => (int)($entrada['id_vehiculo'] ?? 0),
+        'codigo_cliente' => (int)($entrada['codigo_cliente'] ?? 0),
+        'id_conductor' => (int)($entrada['id_conductor'] ?? 0) ?: null,
+        'fecha_recogida' => fechaHoraONull($entrada['fecha_recogida'] ?? ''),
+        'fecha_devolucion' => fechaHoraONull($entrada['fecha_devolucion'] ?? ''),
+        'lugar_recogida' => mb_substr(trim((string)($entrada['lugar_recogida'] ?? '')), 0, 150, 'UTF-8'),
+        'lugar_devolucion' => mb_substr(trim((string)($entrada['lugar_devolucion'] ?? '')), 0, 150, 'UTF-8'),
+        'obs' => trim((string)($entrada['obs'] ?? '')),
+    ];
+    if ($c['codigo_cliente'] <= 0) {
+        return [[], 'Elija el cliente.'];
+    }
+    if ($c['id_vehiculo'] <= 0) {
+        return [[], 'Elija el vehículo.'];
+    }
+    if ($c['fecha_recogida'] === null || $c['fecha_devolucion'] === null) {
+        return [[], 'Indique la fecha y la hora de recogida y de devolución.'];
+    }
+    $error = reservaValidarFechas($c['fecha_recogida'], $c['fecha_devolucion']);
+    if ($error !== null) {
+        return [[], $error];
+    }
+    foreach (['precio_dia' => 'El precio por día', 'fianza' => 'La fianza', 'total' => 'El total'] as $campo => $nombre) {
+        $c[$campo] = numeroDecimalONull($entrada[$campo] ?? '');
+        if (trim((string)($entrada[$campo] ?? '')) !== '' && ($c[$campo] === null || $c[$campo] < 0)) {
+            return [[], "$nombre no es un importe válido."];
+        }
+    }
+    return [$c, null];
+}
+
+function reservaValidarFechas(string $recogida, string $devolucion): ?string
+{
+    if ($devolucion <= $recogida) {
+        return 'La devolución debe ser posterior a la recogida.';
+    }
+    if (diasAlquiler($recogida, $devolucion) > DIAS_MAXIMOS_RESERVA) {
+        return 'Una reserva no puede durar más de ' . DIAS_MAXIMOS_RESERVA . ' días.';
+    }
+    return null;
+}
+
+/** Días, y precio, fianza y total por defecto (tarifa del vehículo; total = precio × días). */
+function reservaCompletarImportes(array $c, array $vehiculo): array
+{
+    $c['dias'] = diasAlquiler($c['fecha_recogida'], $c['fecha_devolucion']);
+    $c['precio_dia'] = $c['precio_dia'] ?? (float)$vehiculo['precio_dia'];
+    $c['fianza'] = $c['fianza'] ?? (float)$vehiculo['fianza'];
+    $c['total'] = $c['total'] ?? round($c['precio_dia'] * $c['dias'], 2);
+    return $c;
+}
+
+/**
+ * Lo que impide reservar el vehículo entre dos fechas: otras reservas que lo
+ * ocupan (una entregada que se pasa de fecha sin devolver lo ocupa hasta
+ * HORAS_BLOQUEO_SIN_DEVOLVER horas después de ahora) y mantenimientos programados o en curso (por días completos; uno en
+ * curso sin salida prevista lo bloquea indefinidamente).
+ *
+ * @return string[] mensajes (vacío = disponible)
+ */
+function reservaConflictos(mysqli $conex, int $idVehiculo, string $desde, string $hasta, int $excluirReserva = 0): array
+{
+    $conflictos = [];
+    $stmt = $conex->prepare(
+        "SELECT r.id_reserva, r.estado, r.fecha_recogida, r.fecha_devolucion, CONCAT(c.nombre, ' ', c.apellidos) AS cliente
+           FROM reservas r JOIN clientes c ON c.codigo_cliente = r.codigo_cliente
+          WHERE r.id_vehiculo = ? AND r.id_reserva <> ?
+            AND r.estado IN ('pendiente', 'confirmada', 'entregada')
+            AND r.fecha_recogida < ?
+            AND IF(r.estado = 'entregada' AND r.fecha_devolucion < NOW(), NOW() + INTERVAL ? HOUR, r.fecha_devolucion) > ?
+       ORDER BY r.fecha_recogida LIMIT 3"
+    );
+    $horas = HORAS_BLOQUEO_SIN_DEVOLVER;
+    $stmt->bind_param('iisis', $idVehiculo, $excluirReserva, $hasta, $horas, $desde);
+    $stmt->execute();
+    foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+        $conflictos[] = 'Reserva nº ' . $r['id_reserva'] . ' de ' . trim($r['cliente']) . ' (' . ESTADOS_RESERVA[$r['estado']][0] . ', '
+            . date('d/m/Y H:i', strtotime($r['fecha_recogida'])) . ' – ' . date('d/m/Y H:i', strtotime($r['fecha_devolucion'])) . ')'
+            . ($r['estado'] === 'entregada' ? ': el vehículo aún no se ha devuelto' : '');
+    }
+
+    $stmt = $conex->prepare(
+        "SELECT m.estado, m.fecha_inicio, m.fecha_fin, CONCAT_WS(': ', t.nombre, NULLIF(m.descripcion, '')) AS concepto
+           FROM mantenimientos m LEFT JOIN tipos_mantenimiento t ON t.id_tipo_mantenimiento = m.id_tipo_mantenimiento
+          WHERE m.id_vehiculo = ? AND m.estado IN ('programado', 'en_curso')
+            AND m.fecha_inicio < ?
+            AND (CASE WHEN m.fecha_fin IS NOT NULL THEN DATE_ADD(m.fecha_fin, INTERVAL 1 DAY)
+                      WHEN m.estado = 'en_curso' THEN '9999-12-31'
+                      ELSE DATE_ADD(m.fecha_inicio, INTERVAL 1 DAY) END) > ?
+       ORDER BY m.fecha_inicio LIMIT 3"
+    );
+    $stmt->bind_param('iss', $idVehiculo, $hasta, $desde);
+    $stmt->execute();
+    foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $m) {
+        $periodo = date('d/m/Y', strtotime($m['fecha_inicio']))
+            . ($m['fecha_fin'] ? ' – ' . date('d/m/Y', strtotime($m['fecha_fin'])) : ($m['estado'] === 'en_curso' ? ', sin salida prevista' : ''));
+        $conflictos[] = 'Mantenimiento ' . ($m['estado'] === 'en_curso' ? 'en curso' : 'programado') . ': ' . $m['concepto'] . " ($periodo)";
+    }
+    return $conflictos;
+}
+
+/** ¿El conductor puede llevar el vehículo? Devuelve el error o null. */
+function reservaValidarConductor(mysqli $conex, ?int $idConductor, int $codigoCliente, string $fechaDevolucion): ?string
+{
+    if ($idConductor === null) {
+        return null;
+    }
+    $stmt = $conex->prepare("SELECT codigo_cliente, activo, carnet_fecha_caducidad, CONCAT(nombre, ' ', apellidos) AS nombre FROM clientes_conductores WHERE id_conductor = ?");
+    $stmt->bind_param('i', $idConductor);
+    $stmt->execute();
+    $conductor = $stmt->get_result()->fetch_assoc();
+    if (!$conductor || (int)$conductor['codigo_cliente'] !== $codigoCliente) {
+        return 'El conductor no pertenece a este cliente.';
+    }
+    if (!(int)$conductor['activo']) {
+        return 'El conductor ' . trim($conductor['nombre']) . ' está dado de baja.';
+    }
+    if ($conductor['carnet_fecha_caducidad'] !== null && $conductor['carnet_fecha_caducidad'] < substr($fechaDevolucion, 0, 10)) {
+        return 'El carné de ' . trim($conductor['nombre']) . ' caduca el ' . date('d/m/Y', strtotime($conductor['carnet_fecha_caducidad'])) . ', antes de la devolución.';
+    }
+    return null;
+}
+
+/**
+ * Estado del vehículo según sus reservas: "Alquilada" mientras tenga una
+ * entregada; si ya no tiene ninguna, de "Alquilada" vuelve a "Disponible".
+ * No toca los vehículos en taller ni de baja.
+ */
+function vehiculoSincronizarReservas(mysqli $conex, int $idVehiculo): void
+{
+    $stmt = $conex->prepare(
+        "UPDATE vehiculos v
+            SET v.estado = IF(EXISTS(SELECT 1 FROM reservas r WHERE r.id_vehiculo = v.id_vehiculo AND r.estado = 'entregada'),
+                              IF(v.estado = 'disponible', 'alquilada', v.estado),
+                              IF(v.estado = 'alquilada', 'disponible', v.estado))
+          WHERE v.id_vehiculo = ?"
+    );
+    $stmt->bind_param('i', $idVehiculo);
+    $stmt->execute();
+}
+
+/** Reserva con los datos de vehículo, cliente y conductor (o null). */
+function reservaLeer(mysqli $conex, int $idReserva): ?array
+{
+    $stmt = $conex->prepare(
+        "SELECT r.*, v.matricula, CONCAT(v.marca, ' ', v.modelo) AS vehiculo, v.km_actuales,
+                TRIM(CONCAT(c.nombre, ' ', c.apellidos)) AS cliente,
+                TRIM(CONCAT(cd.nombre, ' ', cd.apellidos)) AS conductor
+           FROM reservas r
+           JOIN vehiculos v ON v.id_vehiculo = r.id_vehiculo
+           JOIN clientes c ON c.codigo_cliente = r.codigo_cliente
+      LEFT JOIN clientes_conductores cd ON cd.id_conductor = r.id_conductor
+          WHERE r.id_reserva = ?"
+    );
+    $stmt->bind_param('i', $idReserva);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc() ?: null;
+}
+
+/**
+ * Cambia el estado de una reserva comprobando la transición y sus requisitos.
+ *   entregada: conductor asignado, vehículo libre (sin otra entregada ni en taller),
+ *              km de salida (>= los actuales) y combustible; el vehículo pasa a Alquilada.
+ *   devuelta:  km de entrada (>= los de salida) y combustible; actualiza los km del
+ *              vehículo y lo deja Disponible.
+ *   pendiente / confirmada: vuelve a comprobar la disponibilidad.
+ *   cancelada: motivo opcional.
+ * $datos: km, combustible, fecha (Y-m-d H:i, por defecto ahora), id_motivo_cancelacion.
+ *
+ * @return array{0: bool, 1: string} [ok, mensaje]
+ */
+function reservaCambiarEstado(mysqli $conex, int $idReserva, string $nuevo, array $datos = []): array
+{
+    $r = reservaLeer($conex, $idReserva);
+    if (!$r) {
+        return [false, 'La reserva no existe.'];
+    }
+    if (!array_key_exists($nuevo, ESTADOS_RESERVA)) {
+        return [false, 'Estado no válido.'];
+    }
+    if (!in_array($nuevo, TRANSICIONES_RESERVA[$r['estado']], true)) {
+        return [false, 'Una reserva ' . mb_strtolower(ESTADOS_RESERVA[$r['estado']][0]) . ' no puede pasar a ' . mb_strtolower(ESTADOS_RESERVA[$nuevo][0]) . '.'];
+    }
+    $idVehiculo = (int)$r['id_vehiculo'];
+    $fecha = fechaHoraONull($datos['fecha'] ?? '') ?? date('Y-m-d H:i:00');
+    $km = enteroReservaONull($datos['km'] ?? '');
+    $combustible = (isset($datos['combustible']) && $datos['combustible'] !== '' && ctype_digit((string)$datos['combustible']))
+        ? (int)$datos['combustible'] : null;
+
+    if (in_array($nuevo, ['pendiente', 'confirmada'], true)) {
+        $conflictos = reservaConflictos($conex, $idVehiculo, $r['fecha_recogida'], $r['fecha_devolucion'], $idReserva);
+        if ($conflictos) {
+            return [false, 'El vehículo no está libre: ' . implode('; ', $conflictos)];
+        }
+        $stmt = $conex->prepare("UPDATE reservas SET estado = ?, id_motivo_cancelacion = NULL WHERE id_reserva = ?");
+        $stmt->bind_param('si', $nuevo, $idReserva);
+        $stmt->execute();
+        return [true, 'Reserva ' . mb_strtolower(ESTADOS_RESERVA[$nuevo][0]) . '.'];
+    }
+
+    if ($nuevo === 'cancelada') {
+        $motivo = (int)($datos['id_motivo_cancelacion'] ?? 0) ?: null;
+        $stmt = $conex->prepare("UPDATE reservas SET estado = 'cancelada', id_motivo_cancelacion = ? WHERE id_reserva = ?");
+        $stmt->bind_param('ii', $motivo, $idReserva);
+        $stmt->execute();
+        return [true, 'Reserva cancelada.'];
+    }
+
+    if ($km === false || $km === null) {
+        return [false, 'Indique los km del vehículo.'];
+    }
+    if ($combustible === null || $combustible > 8) {
+        return [false, 'Indique el nivel de combustible.'];
+    }
+
+    if ($nuevo === 'entregada') {
+        if ($r['id_conductor'] === null) {
+            return [false, 'Asigne un conductor a la reserva antes de entregar el vehículo.'];
+        }
+        $error = reservaValidarConductor($conex, (int)$r['id_conductor'], (int)$r['codigo_cliente'], $r['fecha_devolucion']);
+        if ($error !== null) {
+            return [false, $error];
+        }
+        $stmt = $conex->prepare(
+            "SELECT v.estado, v.km_actuales,
+                    (SELECT r2.id_reserva FROM reservas r2 WHERE r2.id_vehiculo = v.id_vehiculo AND r2.estado = 'entregada' AND r2.id_reserva <> ? LIMIT 1) AS otra,
+                    (SELECT COUNT(*) FROM mantenimientos m WHERE m.id_vehiculo = v.id_vehiculo AND m.estado = 'en_curso') AS en_taller
+               FROM vehiculos v WHERE v.id_vehiculo = ?"
+        );
+        $stmt->bind_param('ii', $idReserva, $idVehiculo);
+        $stmt->execute();
+        $v = $stmt->get_result()->fetch_assoc();
+        if ($v['estado'] === 'baja') {
+            return [false, 'El vehículo está dado de baja.'];
+        }
+        if ($v['otra']) {
+            return [false, 'El vehículo sigue entregado en la reserva nº ' . $v['otra'] . ': regístrela como devuelta primero.'];
+        }
+        if ((int)$v['en_taller'] > 0) {
+            return [false, 'El vehículo tiene un mantenimiento en curso: termínelo antes de entregarlo.'];
+        }
+        if ($km < (int)$v['km_actuales']) {
+            return [false, 'Los km de salida no pueden ser menores que los actuales del vehículo (' . number_format((int)$v['km_actuales'], 0, ',', '.') . ').'];
+        }
+        $stmt = $conex->prepare("UPDATE reservas SET estado = 'entregada', fecha_entrega_real = ?, km_salida = ?, combustible_salida = ? WHERE id_reserva = ?");
+        $stmt->bind_param('siii', $fecha, $km, $combustible, $idReserva);
+        $stmt->execute();
+        $stmt = $conex->prepare("UPDATE vehiculos SET km_actuales = GREATEST(km_actuales, ?) WHERE id_vehiculo = ?");
+        $stmt->bind_param('ii', $km, $idVehiculo);
+        $stmt->execute();
+        vehiculoSincronizarReservas($conex, $idVehiculo);
+        return [true, 'Vehículo entregado.'];
+    }
+
+    // devuelta
+    if ($km < (int)$r['km_salida']) {
+        return [false, 'Los km de entrada no pueden ser menores que los de salida (' . number_format((int)$r['km_salida'], 0, ',', '.') . ').'];
+    }
+    if ($r['fecha_entrega_real'] !== null && $fecha < $r['fecha_entrega_real']) {
+        return [false, 'La devolución no puede ser anterior a la entrega.'];
+    }
+    $stmt = $conex->prepare("UPDATE reservas SET estado = 'devuelta', fecha_devolucion_real = ?, km_entrada = ?, combustible_entrada = ? WHERE id_reserva = ?");
+    $stmt->bind_param('siii', $fecha, $km, $combustible, $idReserva);
+    $stmt->execute();
+    $stmt = $conex->prepare("UPDATE vehiculos SET km_actuales = GREATEST(km_actuales, ?) WHERE id_vehiculo = ?");
+    $stmt->bind_param('ii', $km, $idVehiculo);
+    $stmt->execute();
+    vehiculoSincronizarReservas($conex, $idVehiculo);
+    $kmRecorridos = $km - (int)$r['km_salida'];
+    return [true, 'Vehículo devuelto: ' . number_format($kmRecorridos, 0, ',', '.') . ' km recorridos.'];
+}
+
+/** Entero sin signo con o sin puntos de miles; '' -> null; false si no es un número. */
+function enteroReservaONull($valor)
+{
+    $valor = trim(str_replace(['.', ' '], '', (string)$valor));
+    if ($valor === '') {
+        return null;
+    }
+    return ctype_digit($valor) ? (int)$valor : false;
+}

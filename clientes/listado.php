@@ -117,6 +117,7 @@
     var DOCUMENTACION_FICHA = {acciones: 'clientes/acciones/', parametroId: 'id_cliente', campoId: '#id_cliente'};
 </script>
 <script src="assets/js/documentacion.js?v=<?php echo filemtime(__DIR__ . '/../assets/js/documentacion.js'); ?>"></script>
+<?php include __DIR__ . '/../reservas/modal_reserva.php'; ?>
 <script src="clientes/conductores.js?v=<?php echo filemtime(__DIR__ . '/conductores.js'); ?>"></script>
 <script>
     var table = $('#tabla_clientes');
@@ -279,6 +280,8 @@
             peticion = listarDirectorios($('#ruta_actual').val() || '');
         } else if (tipoListado === 'conductores') {
             peticion = cargarConductores();
+        } else if (tipoListado === 'reservas') {
+            peticion = listarReservasFicha('#reservas_ficha_cliente', {codigo_cliente: $('#id_cliente').val()});
         }
 
         const finalizar = function () {
@@ -509,6 +512,8 @@
                 inicializarSelects(false, modal);
                 inicializarConductores(modal);
                 listarDirectorios('');
+                listarReservasFicha('#reservas_ficha_cliente', {codigo_cliente: id});
+                RESERVA_CONFIG.alGuardar = () => listarReservasFicha('#reservas_ficha_cliente', {codigo_cliente: id});
 
                 if (tabInicial && document.getElementById(tabInicial + '-tab')) {
                     bootstrap.Tab.getOrCreateInstance(document.getElementById(tabInicial + '-tab')).show();

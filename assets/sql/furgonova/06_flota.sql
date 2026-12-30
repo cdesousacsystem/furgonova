@@ -34,8 +34,6 @@ CREATE TABLE IF NOT EXISTS `vehiculos` (
   `color` varchar(40) NOT NULL DEFAULT '',
   `fecha_matriculacion` date DEFAULT NULL,
   `plazas` tinyint(3) unsigned NOT NULL DEFAULT 3,
-  `carga_kg` int(10) unsigned DEFAULT NULL,
-  `volumen_m3` decimal(5,2) DEFAULT NULL,
   `combustible` varchar(20) NOT NULL DEFAULT 'Diésel',
   `cambio` varchar(15) NOT NULL DEFAULT 'Manual',
   `km_actuales` int(10) unsigned NOT NULL DEFAULT 0,
@@ -58,9 +56,9 @@ CREATE TABLE IF NOT EXISTS `vehiculos` (
 
 -- Tipos de partida (las tarifas se ajustan en Flota > Tipos de vehículo).
 INSERT IGNORE INTO `tipos_vehiculo` (`id_tipo_vehiculo`, `nombre`, `descripcion`) VALUES
-(1, 'Furgoneta pequeña', 'Hasta 5 m³ de carga. Tipo Kangoo, Berlingo, Partner.'),
-(2, 'Furgoneta mediana', 'De 6 a 10 m³. Tipo Vito, Trafic, Transit Custom.'),
-(3, 'Furgoneta grande', 'Más de 10 m³. Tipo Sprinter, Master, Ducato, Crafter.'),
+(1, 'Furgoneta pequeña', 'Tipo Kangoo, Berlingo, Partner.'),
+(2, 'Furgoneta mediana', 'Tipo Vito, Trafic, Transit Custom.'),
+(3, 'Furgoneta grande', 'Tipo Sprinter, Master, Ducato, Crafter.'),
 (4, 'Furgoneta de pasajeros', 'Hasta 9 plazas.');
 
 -- ---------------------------------------------------------------------

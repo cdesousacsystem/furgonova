@@ -6,7 +6,7 @@ requerirPermiso('ver_submenu_flota_vehiculos');
 header('Content-Type: application/json; charset=utf-8');
 
 // La flota es pequeña: se devuelve entera y DataTables filtra y ordena en el navegador.
-$sql = "SELECT v.id_vehiculo, v.matricula, v.marca, v.modelo, v.color, v.plazas, v.volumen_m3, v.combustible,
+$sql = "SELECT v.id_vehiculo, v.matricula, v.marca, v.modelo, v.color, v.plazas, v.combustible,
                v.km_actuales, v.estado, v.fecha_itv, v.fecha_vto_seguro, v.id_tipo_vehiculo,
                t.nombre AS tipo,
                COALESCE(v.precio_dia, t.precio_dia_base) AS precio_dia_aplicado,

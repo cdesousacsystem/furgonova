@@ -7,15 +7,16 @@ header('Content-Type: application/json; charset=utf-8');
 
 $idVehiculo = (int)($_POST['id_vehiculo'] ?? 0);
 
-// Con historial de mantenimientos no se borra: se da de baja y se conserva el historial.
-// TODO Fase 4: lo mismo si tiene reservas.
-$stmt = $conex->prepare("SELECT COUNT(*) FROM mantenimientos WHERE id_vehiculo = ?");
-$stmt->bind_param('i', $idVehiculo);
-$stmt->execute();
-$mantenimientos = (int)$stmt->get_result()->fetch_row()[0];
-if ($mantenimientos > 0) {
-    echo json_encode(['success' => false, 'message' => "No se puede borrar: tiene $mantenimientos mantenimiento(s) en su historial. Si deja la flota, póngalo en estado Baja desde su ficha."]);
-    exit;
+// Con historial (mantenimientos o reservas) no se borra: se da de baja y se conserva el historial.
+foreach (['mantenimientos' => 'mantenimiento(s)', 'reservas' => 'reserva(s)'] as $tabla => $descripcion) {
+    $stmt = $conex->prepare("SELECT COUNT(*) FROM `$tabla` WHERE id_vehiculo = ?");
+    $stmt->bind_param('i', $idVehiculo);
+    $stmt->execute();
+    $cuantos = (int)$stmt->get_result()->fetch_row()[0];
+    if ($cuantos > 0) {
+        echo json_encode(['success' => false, 'message' => "No se puede borrar: tiene $cuantos $descripcion en su historial. Si deja la flota, póngalo en estado Baja desde su ficha."]);
+        exit;
+    }
 }
 
 $stmt = $conex->prepare("DELETE FROM vehiculos WHERE id_vehiculo = ?");

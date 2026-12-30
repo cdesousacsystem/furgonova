@@ -5,7 +5,7 @@ requerirPermiso('crear_vehiculo');
 $tiposVehiculo = $conex->query("SELECT * FROM tipos_vehiculo ORDER BY nombre")->fetch_all(MYSQLI_ASSOC);
 $vehiculo = [
     'matricula' => '', 'bastidor' => '', 'marca' => '', 'modelo' => '', 'id_tipo_vehiculo' => 0, 'color' => '',
-    'fecha_matriculacion' => '', 'plazas' => 3, 'carga_kg' => '', 'volumen_m3' => '', 'combustible' => 'Diésel',
+    'fecha_matriculacion' => '', 'plazas' => 3, 'combustible' => 'Diésel',
     'cambio' => 'Manual', 'km_actuales' => 0, 'precio_dia' => '', 'fianza' => '', 'fecha_itv' => '',
     'fecha_vto_seguro' => '', 'aseguradora' => '', 'poliza' => '', 'estado' => 'disponible', 'obs' => '',
 ];

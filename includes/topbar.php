@@ -81,6 +81,14 @@ if (comprobarPermiso('ver_submenu_flota_mantenimientos')) {
 $badgeVencimientos = $vencimientosFlota > 0
     ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" title="Vencimientos sin programar">' . $vencimientosFlota . '</span>'
     : '';
+// Reservas con retraso: vehículo sin devolver o recogida pasada sin entregar
+$reservasRetraso = 0;
+if (comprobarPermiso('ver_reservas')) {
+    $reservasRetraso = (int)$conexion->query("SELECT COUNT(*) FROM reservas WHERE (estado = 'entregada' AND fecha_devolucion < NOW()) OR (estado IN ('pendiente', 'confirmada') AND fecha_recogida < NOW())")->fetch_row()[0];
+}
+$badgeReservas = $reservasRetraso > 0
+    ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" title="Reservas con retraso">' . $reservasRetraso . '</span>'
+    : '';
 $badgeSolicitudes = $solicitudes > 0
     ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">' . $solicitudes . '</span>'
     : '';
@@ -132,7 +140,9 @@ $badgeSolicitudes = $solicitudes > 0
                 if (comprobarPermiso('ver_flota')) {
                     echo topbarPestana('flota', 'fa-solid fa-van-shuttle', 'Flota', $badgeVencimientos);
                 }
-                // Fase 4: aquí se añadirá la pestaña Reservas.
+                if (comprobarPermiso('ver_reservas')) {
+                    echo topbarPestana('reservas', 'fa-solid fa-calendar-days', 'Reservas', $badgeReservas);
+                }
                 if (comprobarPermiso('ver_proveedores')) {
                     echo topbarPestana('proveedores', 'fa-solid fa-truck', 'Proveedores');
                 }
@@ -204,6 +214,19 @@ $badgeSolicitudes = $solicitudes > 0
                 echo topbarGrupo('Configuración', [
                     comprobarPermiso('ver_submenu_flota_tipos-de-vehiculo') ? topbarBoton('inicio.php?page=tipos_vehiculo/listado', 'fa-solid fa-tags', 'Tipos de', 'vehículo') : '',
                     comprobarPermiso('ver_submenu_flota_tipos-de-mantenimiento') ? topbarBoton('inicio.php?page=tipos_mantenimiento/listado', 'fa-solid fa-list-check', 'Tipos de', 'mantenimiento') : '',
+                ]);
+                ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if (comprobarPermiso('ver_reservas')): ?>
+        <div class="tab-pane" id="tab-reservas" role="tabpanel" aria-labelledby="tab-reservas-link" tabindex="0">
+            <div class="d-flex align-items-end p-2">
+                <?php
+                echo topbarGrupo('Reservas', [
+                    comprobarPermiso('ver_submenu_reservas_cronograma') ? topbarBoton('inicio.php?page=reservas/cronograma', 'fa-solid fa-chart-gantt', 'Cronograma') : '',
+                    comprobarPermiso('ver_submenu_reservas_listado') ? topbarBoton('inicio.php?page=reservas/listado', 'fa-solid fa-list', 'Listado de', 'reservas', $badgeReservas) : '',
                 ]);
                 ?>
             </div>

@@ -33,6 +33,7 @@ $pestanas = [
     'datos-financieros-e' => ['DATOS FINANCIEROS', 'tab_datos_financieros.php'],
     'datos-factura' => ['DATOS DE FACTURA', 'tab_datos_factura.php'],
     'conductores' => ['CONDUCTORES', 'tab_conductores.php'],
+    'reservas' => ['RESERVAS', 'tab_reservas.php'],
     'documentacion' => ['DOCUMENTACIÓN', 'tab_documentacion.php'],
 ];
 

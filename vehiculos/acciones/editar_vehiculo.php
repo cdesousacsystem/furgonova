@@ -14,6 +14,16 @@ if ($error === null && array_key_exists('id_tipo_vehiculo', $campos) && !tipoVeh
     $error = 'El tipo de vehículo no existe.';
 }
 $error = $error ?? vehiculoDuplicado($conex, $campos, $idVehiculo);
+// No se da de baja un vehículo con reservas en vigor (pendientes, confirmadas o entregadas).
+if ($error === null && ($campos['estado'] ?? null) === 'baja') {
+    $stmt = $conex->prepare("SELECT COUNT(*) FROM reservas WHERE id_vehiculo = ? AND estado IN ('pendiente', 'confirmada', 'entregada')");
+    $stmt->bind_param('i', $idVehiculo);
+    $stmt->execute();
+    $enVigor = (int)$stmt->get_result()->fetch_row()[0];
+    if ($enVigor > 0) {
+        $error = "Tiene $enVigor reserva(s) en vigor: cancélelas o páselas a otro vehículo antes de darlo de baja.";
+    }
+}
 if ($error !== null) {
     echo json_encode(['success' => false, 'mensaje' => $error]);
     exit;

@@ -124,15 +124,8 @@ function vehiculoLeerFormulario(array $entrada): array
         }
         $c['km_actuales'] = (int)$km;
     }
-    if ($hay('carga_kg')) {
-        $carga = trim(str_replace(['.', ' '], '', (string)$entrada['carga_kg']));
-        if ($carga !== '' && !ctype_digit($carga)) {
-            return [[], 'La carga útil debe ser un número entero de kilos.'];
-        }
-        $c['carga_kg'] = $carga === '' ? null : (int)$carga;
-    }
-    // Decimales opcionales (vacío = NULL; en tarifa y fianza, NULL = la del tipo)
-    foreach (['volumen_m3' => 'El volumen', 'precio_dia' => 'El precio por día', 'fianza' => 'La fianza'] as $campo => $nombre) {
+    // Importes opcionales (vacío = NULL = la tarifa del tipo)
+    foreach (['precio_dia' => 'El precio por día', 'fianza' => 'La fianza'] as $campo => $nombre) {
         if ($hay($campo)) {
             $c[$campo] = numeroDecimalONull($entrada[$campo]);
             if (trim((string)$entrada[$campo]) !== '' && ($c[$campo] === null || $c[$campo] < 0)) {
