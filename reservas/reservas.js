@@ -1,7 +1,7 @@
 /*
  * Reservas: modales de alta y de edición, cambios de estado y utilidades de presentación.
  * Lo carga reservas/modal_reserva.php, que define ESTADOS_RESERVA, NIVELES_COMBUSTIBLE,
- * MOTIVOS_CANCELACION y RESERVA_CONFIG. Cada página asigna RESERVA_CONFIG.alGuardar(resp),
+ * MODOS_EXTRA_ALQUILER, CANTIDAD_MAXIMA_EXTRA, MOTIVOS_CANCELACION y RESERVA_CONFIG. Cada página asigna RESERVA_CONFIG.alGuardar(resp),
  * que se llama tras guardar, mover, cambiar de estado o borrar.
  */
 
@@ -143,9 +143,15 @@ function prepararFormularioReserva(modal, id) {
                 processResults: data => ({results: data})
             }
         }).on('select2:select', function (e) {
-            $(this).find('option:selected').attr({'data-precio': e.params.data.precio_dia, 'data-fianza': e.params.data.fianza});
-            form.attr('data-km-vehiculo', e.params.data.km_actuales);
-            aplicarTarifaVehiculoReserva(true);
+            var v = e.params.data;
+            var vacio = valor => valor === null || valor === undefined ? '' : valor;   // '' = sin límite / sin indicar
+            $(this).find('option:selected').attr({
+                'data-precio': v.precio_dia, 'data-fianza': v.fianza,
+                'data-km-dia': vacio(v.km_dia_incluidos), 'data-precio-km': vacio(v.precio_km_extra),
+                'data-precio-litro': vacio(v.precio_litro_combustible), 'data-deposito': vacio(v.deposito_litros)
+            });
+            form.attr('data-km-vehiculo', v.km_actuales);
+            aplicarTarifaVehiculoReserva(true, true);
         });
     }
     $('#res_recogida, #res_devolucion, #res_vehiculo').on('change', comprobarDisponibilidadReserva);
@@ -155,9 +161,12 @@ function prepararFormularioReserva(modal, id) {
         recalcularTotalReserva(false);
     });
     $('#res_conductor').on('change', infoConductorReserva);
+    $('#res_km_dia').on('input', infoKmReserva);
 
+    prepararExtrasReserva(form);
     if (!id) {
-        aplicarTarifaVehiculoReserva(false);
+        // En un alta, las condiciones de km y combustible son siempre las del vehículo elegido.
+        aplicarTarifaVehiculoReserva(false, true);
     }
     var cliente = $('#res_cliente').val();
     if (cliente) {
@@ -243,7 +252,7 @@ function infoConductorReserva() {
 }
 
 /** Al elegir vehículo en un alta: su tarifa y su fianza (si se fuerza o los campos están vacíos). */
-function aplicarTarifaVehiculoReserva(forzar) {
+function aplicarTarifaVehiculoReserva(forzar, condiciones) {
     var campo = $('#res_vehiculo');
     var origen = campo.is('select') ? campo.find('option:selected') : campo;
     var precio = origen.attr('data-precio'), fianza = origen.attr('data-fianza');
@@ -253,7 +262,127 @@ function aplicarTarifaVehiculoReserva(forzar) {
     if (fianza !== undefined && (forzar || !$('#res_fianza').val())) {
         $('#res_fianza').val(resImporteCampo(parseFloat(fianza)));
     }
+    // Condiciones de km y combustible del tipo del vehículo (aquí un campo vacío es válido: sin límite).
+    if (condiciones && origen.attr('data-km-dia') !== undefined && formularioReserva().attr('data-cerrada') != 1) {
+        var decimal = (valor, decimales) => valor === '' ? '' : parseFloat(valor).toFixed(decimales).replace('.', ',');
+        $('#res_km_dia').val(origen.attr('data-km-dia'));
+        $('#res_precio_km').val(decimal(origen.attr('data-precio-km'), 2));
+        $('#res_deposito').val(origen.attr('data-deposito'));
+        $('#res_precio_litro').val(decimal(origen.attr('data-precio-litro'), 3));
+    }
     recalcularTotalReserva(false);
+}
+
+/** Km incluidos en la reserva: km por día × días. */
+function infoKmReserva() {
+    var dias = parseInt($('#res_dias').val(), 10);
+    var kmDia = resNumero($('#res_km_dia').val());
+    var texto;
+    if (kmDia === null) {
+        texto = 'Sin límite de km.';
+    } else if (dias > 0) {
+        texto = 'Incluidos ' + (kmDia * dias).toLocaleString('es-ES') + ' km (' + kmDia.toLocaleString('es-ES') + ' km × ' + dias + ' días).';
+    } else {
+        texto = '';
+    }
+    $('#res_info_km').text(texto);
+}
+
+/* ---------------------------------------------------------------------- */
+/* EXTRAS                                                                  */
+/* ---------------------------------------------------------------------- */
+
+/** Lee los extras de la reserva y el catálogo del formulario, y los pinta. */
+function prepararExtrasReserva(form) {
+    var lineas = (form.data('extras') || []).map(e => ({
+        id_extra: parseInt(e.id_extra, 10), nombre: e.nombre, modo: e.modo,
+        precio: parseFloat(e.precio), cantidad: parseInt(e.cantidad, 10)
+    }));
+    form.data('lineasExtras', lineas);
+    pintarExtrasReserva();
+}
+
+function lineasExtrasReserva() {
+    return formularioReserva().data('lineasExtras') || [];
+}
+
+function diasReservaFormulario() {
+    var dias = parseInt($('#res_dias').val(), 10);
+    return dias > 0 ? dias : 0;
+}
+
+function importeExtraReserva(l, dias) {
+    return Math.round(l.precio * l.cantidad * (l.modo === 'dia' ? dias : 1) * 100) / 100;
+}
+
+/** Pinta la tabla de extras y el desplegable con los del catálogo que aún no tiene la reserva. */
+function pintarExtrasReserva() {
+    var form = formularioReserva();
+    var cerrada = form.attr('data-cerrada') == 1;
+    var lineas = lineasExtrasReserva();
+    var cuerpo = $('#res_extras').empty();
+    if (!lineas.length) {
+        cuerpo.append('<tr><td colspan="6" class="text-muted small">Sin extras.</td></tr>');
+    }
+    lineas.forEach(function (l, i) {
+        var cantidad = cerrada
+            ? '<span>' + l.cantidad + '</span>'
+            : '<input type="hidden" name="extras[' + i + '][id_extra]" value="' + l.id_extra + '">' +
+              '<input type="number" class="form-control form-control-sm text-center res-cantidad-extra" name="extras[' + i + '][cantidad]"' +
+              ' min="1" max="' + CANTIDAD_MAXIMA_EXTRA + '" value="' + l.cantidad + '" data-indice="' + i + '">';
+        cuerpo.append('<tr><td>' + resTexto(l.nombre) + '</td><td class="small">' + resTexto(MODOS_EXTRA_ALQUILER[l.modo] || l.modo) + '</td>' +
+            '<td class="text-end">' + resEuros(l.precio) + '</td><td class="text-center">' + cantidad + '</td>' +
+            '<td class="text-end res-importe-extra" data-indice="' + i + '"></td>' +
+            '<td>' + (cerrada ? '' : '<button type="button" class="btn btn-outline-danger btn-sm" title="Quitar el extra" onclick="quitarExtraReserva(' + i + ')"><i class="fa-solid fa-xmark"></i></button>') + '</td></tr>');
+    });
+    cuerpo.find('.res-cantidad-extra').on('input', function () {
+        var n = parseInt($(this).val(), 10);
+        lineasExtrasReserva()[$(this).data('indice')].cantidad = n > 0 ? Math.min(n, CANTIDAD_MAXIMA_EXTRA) : 1;
+        recalcularExtrasReserva();
+    });
+
+    var select = $('#res_nuevo_extra');
+    if (select.length) {
+        select.find('option:not(:first)').remove();
+        var usados = lineas.map(l => l.id_extra);
+        (form.data('catalogoExtras') || []).forEach(function (e) {
+            if (usados.indexOf(parseInt(e.id_extra, 10)) === -1) {
+                select.append($('<option>').val(e.id_extra)
+                    .text(e.nombre + ' · ' + resEuros(e.precio) + ' ' + (e.modo === 'dia' ? 'por día' : 'por reserva')));
+            }
+        });
+    }
+    recalcularExtrasReserva();
+}
+
+function anadirExtraReserva() {
+    var id = parseInt($('#res_nuevo_extra').val(), 10);
+    var e = (formularioReserva().data('catalogoExtras') || []).find(x => parseInt(x.id_extra, 10) === id);
+    if (!e) {
+        return;
+    }
+    lineasExtrasReserva().push({id_extra: id, nombre: e.nombre, modo: e.modo, precio: parseFloat(e.precio), cantidad: 1});
+    pintarExtrasReserva();
+}
+
+function quitarExtraReserva(indice) {
+    lineasExtrasReserva().splice(indice, 1);
+    pintarExtrasReserva();
+}
+
+/** Importes de los extras con los días de la reserva, total de extras y total de la reserva. */
+function recalcularExtrasReserva() {
+    var dias = diasReservaFormulario();
+    var total = 0;
+    lineasExtrasReserva().forEach(function (l, i) {
+        var importe = importeExtraReserva(l, dias);
+        total += importe;
+        $('.res-importe-extra[data-indice="' + i + '"]').text(resEuros(importe));
+    });
+    total = Math.round(total * 100) / 100;
+    $('#res_total_extras').text(resEuros(total));
+    var alquiler = resNumero($('#res_total').val());
+    $('#res_total_reserva').text(alquiler === null ? '' : resEuros(alquiler + total));
 }
 
 /** Total = precio × días, salvo que se haya escrito a mano (o forzar = volver al cálculo). */
@@ -272,6 +401,9 @@ function recalcularTotalReserva(forzar) {
     } else {
         $('#res_info_total').text(calculado !== null ? 'Ajustado a mano (calculado: ' + resEuros(calculado) + ')' : 'Ajustado a mano');
     }
+    // Los km incluidos y los extras que se cobran por día dependen de los días.
+    infoKmReserva();
+    recalcularExtrasReserva();
 }
 
 var temporizadorDisponibilidad = null;
@@ -481,7 +613,7 @@ function listarReservasFicha(contenedor, params) {
         var total = 0, dias = 0, enVigor = 0;
         var filas = resp.data.map(function (r) {
             if (r.estado !== 'cancelada') {
-                total += parseFloat(r.total || 0);
+                total += parseFloat(r.total_reserva || 0);
                 dias += parseInt(r.dias, 10);
             }
             if (['pendiente', 'confirmada', 'entregada'].indexOf(r.estado) !== -1) {
@@ -493,7 +625,7 @@ function listarReservasFicha(contenedor, params) {
             var retraso = r.retraso === 'devolucion' ? ' <span class="badge bg-danger">Sin devolver</span>' : (r.retraso === 'recogida' ? ' <span class="badge bg-danger">Sin recoger</span>' : '');
             var id = parseInt(r.id_reserva, 10);
             return '<tr ondblclick="modalEditarReserva(' + id + ')"><td class="text-end">' + id + '</td><td>' + resFechaHora(r.fecha_recogida) + '</td><td>' + resFechaHora(r.fecha_devolucion) +
-                '</td><td>' + quien + '</td><td>' + badgeEstadoReserva(r.estado) + retraso + '</td><td class="text-end">' + r.dias + '</td><td class="text-end">' + resEuros(r.total) +
+                '</td><td>' + quien + '</td><td>' + badgeEstadoReserva(r.estado) + retraso + '</td><td class="text-end">' + r.dias + '</td><td class="text-end">' + resEuros(r.total_reserva) +
                 '</td><td><button type="button" class="btn btn-warning btn-sm" onclick="modalEditarReserva(' + id + ')"><i class="fa-solid fa-pen-to-square"></i></button></td></tr>';
         });
         caja.html('<div class="table-responsive"><table class="table table-sm table-striped align-middle">' +

@@ -17,7 +17,7 @@ define('SMTP_FROM', '');
 define('SMTP_FROM_NOMBRE', 'Furgonova');
 
 // Marca de la aplicación
-define('APP_NOMBRE', 'FURGONOVA');
+define('APP_NOMBRE', 'C-SYSTEM');
 define('APP_VERSION', '1.0');
 define('APP_LEMA', 'Alquiler de furgonetas');
 define('APP_LICENCIA_TITULAR', '');  // Razón social que aparece en la barra superior

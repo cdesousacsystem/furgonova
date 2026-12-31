@@ -23,18 +23,29 @@ if ($r['codigo_cliente']) {
     $cliente = $stmt->get_result()->fetch_assoc();
 }
 $vehiculo = $r['id_vehiculo'] ? vehiculoParaReserva($conex, (int)$r['id_vehiculo']) : null;
+// Extras y condiciones de km y combustible: en una devuelta o cancelada ya no se cambian.
+$cerrada = in_array($estado, ESTADOS_RESERVA_CERRADOS, true);
+$extrasReserva = $r['id_reserva'] ? array_values(reservaExtrasGuardados($conex, (int)$r['id_reserva'])) : [];
+$catalogoExtras = $cerrada ? [] : extrasAlquilerActivos($conex);
 $lugares = array_column($conex->query(
     "SELECT lugar FROM (SELECT lugar_recogida AS lugar FROM reservas UNION SELECT lugar_devolucion FROM reservas) l
       WHERE lugar <> '' ORDER BY lugar LIMIT 30")->fetch_all(MYSQLI_NUM), 0);
 
 $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $local = fn($fecha) => $fecha ? str_replace(' ', 'T', substr($fecha, 0, 16)) : '';
-$decimal = fn($v) => $v === null || $v === '' ? '' : number_format((float)$v, 2, ',', '');
+$decimal = fn($v, int $decimales = 2) => $v === null || $v === '' ? '' : number_format((float)$v, $decimales, ',', '');
 $textoVehiculo = $vehiculo ? "{$vehiculo['matricula']} · {$vehiculo['marca']} {$vehiculo['modelo']}" : '';
+// Tarifa y condiciones del vehículo, para rellenar el formulario al elegirlo (reservas.js).
+$datosVehiculo = fn(array $v) => 'data-precio="' . $h($v['precio_dia']) . '" data-fianza="' . $h($v['fianza']) . '"'
+    . ' data-km-dia="' . $h($v['km_dia_incluidos']) . '" data-precio-km="' . $h($v['precio_km_extra']) . '"'
+    . ' data-precio-litro="' . $h($v['precio_litro_combustible']) . '" data-deposito="' . $h($v['deposito_litros']) . '"';
+$soloLectura = $cerrada ? 'readonly' : '';
 ?>
 <form id="<?= $idFormulario ?>" onsubmit="return false;" data-id="<?= (int)$r['id_reserva'] ?>" data-estado="<?= $h($estado) ?>"
       data-transiciones="<?= $h(json_encode(TRANSICIONES_RESERVA[$estado])) ?>" data-km-vehiculo="<?= $vehiculo ? (int)$vehiculo['km_actuales'] : '' ?>"
-      data-km-salida="<?= $h($r['km_salida']) ?>">
+      data-km-salida="<?= $h($r['km_salida']) ?>" data-alta="<?= $esAlta ? 1 : 0 ?>" data-cerrada="<?= $cerrada ? 1 : 0 ?>"
+      data-extras="<?= $h(json_encode($extrasReserva, JSON_UNESCAPED_UNICODE)) ?>"
+      data-catalogo-extras="<?= $h(json_encode($catalogoExtras, JSON_UNESCAPED_UNICODE)) ?>">
     <input type="hidden" id="id_reserva" name="id_reserva" value="<?= (int)$r['id_reserva'] ?>">
     <?php if ($esAlta): ?>
         <div class="d-flex justify-content-end mb-2">
@@ -73,13 +84,12 @@ $textoVehiculo = $vehiculo ? "{$vehiculo['matricula']} · {$vehiculo['marca']} {
         <div class="col-md-6 mb-3">
             <label for="res_vehiculo" class="form-label">Vehículo<span class="required">*</span>:</label>
             <?php if ($fijarVehiculo && $vehiculo): ?>
-                <input type="hidden" id="res_vehiculo" name="id_vehiculo" value="<?= (int)$vehiculo['id_vehiculo'] ?>"
-                       data-precio="<?= $h($vehiculo['precio_dia']) ?>" data-fianza="<?= $h($vehiculo['fianza']) ?>">
+                <input type="hidden" id="res_vehiculo" name="id_vehiculo" value="<?= (int)$vehiculo['id_vehiculo'] ?>" <?= $datosVehiculo($vehiculo) ?>>
                 <input type="text" class="form-control bg-light" value="<?= $h($textoVehiculo) ?>" readonly tabindex="-1">
             <?php else: ?>
                 <select class="form-select" id="res_vehiculo" name="id_vehiculo">
                     <?php if ($vehiculo): ?>
-                        <option value="<?= (int)$vehiculo['id_vehiculo'] ?>" data-precio="<?= $h($vehiculo['precio_dia']) ?>" data-fianza="<?= $h($vehiculo['fianza']) ?>" selected><?= $h($textoVehiculo) ?></option>
+                        <option value="<?= (int)$vehiculo['id_vehiculo'] ?>" <?= $datosVehiculo($vehiculo) ?> selected><?= $h($textoVehiculo) ?></option>
                     <?php endif; ?>
                 </select>
             <?php endif; ?>
@@ -115,7 +125,7 @@ $textoVehiculo = $vehiculo ? "{$vehiculo['matricula']} · {$vehiculo['marca']} {
             <input type="text" class="form-control bg-light text-end" id="res_dias" value="<?= (int)$r['dias'] ?>" readonly tabindex="-1">
         </div>
         <div class="col-md-4 mb-3">
-            <label for="res_total" class="form-label">Total (€):</label>
+            <label for="res_total" class="form-label">Alquiler (€):</label>
             <div class="input-group">
                 <input type="text" inputmode="decimal" class="form-control" id="res_total" name="total" value="<?= $h($decimal($r['total'])) ?>"
                        data-manual="<?= $r['total'] !== null && abs((float)$r['total'] - round((float)$r['precio_dia'] * (int)$r['dias'], 2)) >= 0.005 ? 1 : 0 ?>">
@@ -126,6 +136,80 @@ $textoVehiculo = $vehiculo ? "{$vehiculo['matricula']} · {$vehiculo['marca']} {
         <div class="col-md-3 mb-3">
             <label for="res_fianza" class="form-label">Fianza (€):</label>
             <input type="text" inputmode="decimal" class="form-control" id="res_fianza" name="fianza" value="<?= $h($decimal($r['fianza'])) ?>">
+        </div>
+
+        <div class="col-12 mb-3">
+            <div class="border rounded p-2 bg-white">
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <span class="fw-semibold"><i class="fa-solid fa-gauge-high"></i> Km y combustible</span>
+                    <small class="text-muted">Del tipo de vehículo al reservar. Se cobran al registrar la devolución.</small>
+                </div>
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label for="res_km_dia" class="form-label small mb-0">Km incluidos por día:</label>
+                        <input type="text" inputmode="numeric" class="form-control form-control-sm" id="res_km_dia" name="km_dia_incluidos" placeholder="Sin límite"
+                               value="<?= $h($r['km_dia_incluidos']) ?>" <?= $soloLectura ?>>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="res_precio_km" class="form-label small mb-0">€ por km de más:</label>
+                        <input type="text" inputmode="decimal" class="form-control form-control-sm" id="res_precio_km" name="precio_km_extra"
+                               value="<?= $h($decimal($r['precio_km_extra'])) ?>" <?= $soloLectura ?>>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="res_deposito" class="form-label small mb-0">Depósito (litros):</label>
+                        <input type="text" inputmode="numeric" class="form-control form-control-sm" id="res_deposito" name="deposito_litros"
+                               value="<?= $h($r['deposito_litros']) ?>" <?= $soloLectura ?>>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="res_precio_litro" class="form-label small mb-0">€ por litro que falte:</label>
+                        <input type="text" inputmode="decimal" class="form-control form-control-sm" id="res_precio_litro" name="precio_litro_combustible"
+                               value="<?= $h($decimal($r['precio_litro_combustible'], 3)) ?>" <?= $soloLectura ?>>
+                    </div>
+                    <div class="col-12 small text-muted" id="res_info_km"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 mb-3">
+            <div class="border rounded p-2 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold"><i class="fa-solid fa-puzzle-piece"></i> Extras</span>
+                    <?php if (!$cerrada): ?>
+                        <input type="hidden" name="extras_enviados" value="1">
+                        <div class="input-group input-group-sm w-auto">
+                            <select class="form-select form-select-sm" id="res_nuevo_extra" aria-label="Extra que se añade">
+                                <option value="">— Añadir un extra —</option>
+                            </select>
+                            <button class="btn btn-outline-success" type="button" onclick="anadirExtraReserva()" title="Añadir el extra"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                    <?php endif; ?>
+                </div>
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                    <tr class="small text-muted">
+                        <th>Extra</th>
+                        <th>Cobro</th>
+                        <th class="text-end">Precio</th>
+                        <th class="text-center" style="width: 7rem">Cantidad</th>
+                        <th class="text-end">Importe</th>
+                        <th style="width: 2.5rem"></th>
+                    </tr>
+                    </thead>
+                    <tbody id="res_extras"></tbody>
+                    <tfoot>
+                    <tr>
+                        <th colspan="4" class="text-end">Total extras:</th>
+                        <th class="text-end" id="res_total_extras"></th>
+                        <th></th>
+                    </tr>
+                    <tr>
+                        <th colspan="4" class="text-end">Total de la reserva (alquiler + extras):</th>
+                        <th class="text-end" id="res_total_reserva"></th>
+                        <th></th>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
 
         <?php if ($r['km_salida'] !== null || $r['km_entrada'] !== null): ?>

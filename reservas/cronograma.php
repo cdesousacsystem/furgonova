@@ -292,7 +292,7 @@ $tiposVehiculo = $conex->query("SELECT id_tipo_vehiculo, nombre FROM tipos_vehic
                 var aviso = r.retraso === 'devolucion' ? '<i class="fa-solid fa-triangle-exclamation"></i> ' : (r.retraso === 'recogida' ? '<i class="fa-regular fa-clock"></i> ' : '');
                 var titulo = 'Reserva nº ' + r.id_reserva + ' · ' + ESTADOS_RESERVA[r.estado][0] + '\n' + r.cliente + (r.conductor ? ' (conduce ' + r.conductor + ')' : '') +
                     '\n' + corto(parseFecha(r.fecha_recogida)) + (r.lugar_recogida ? ' ' + r.lugar_recogida : '') + ' → ' + corto(parseFecha(r.fecha_devolucion)) +
-                    (r.lugar_devolucion ? ' ' + r.lugar_devolucion : '') + '\n' + r.dias + ' días · ' + resEuros(r.total) +
+                    (r.lugar_devolucion ? ' ' + r.lugar_devolucion : '') + '\n' + r.dias + ' días · ' + resEuros(r.total_reserva) +
                     (r.retraso === 'devolucion' ? '\n¡Sin devolver!' : (r.retraso === 'recogida' ? '\nRecogida pasada sin entregar' : ''));
                 return extra + '<div class="' + clases.join(' ') + '" data-reserva="' + r.id_reserva + '" style="left:' + p.izq + 'px;width:' + Math.max(p.ancho, 6) + 'px;background:' + color + '" title="' + resTexto(titulo) + '">' +
                     '<div class="titulo">' + aviso + resTexto(r.cliente) + '</div><div class="detalle">' + corto(parseFecha(r.fecha_recogida)) + ' → ' + corto(parseFecha(r.fecha_devolucion)) + '</div>' +
@@ -403,7 +403,7 @@ $tiposVehiculo = $conex->query("SELECT id_tipo_vehiculo, nombre FROM tipos_vehic
                 success: function (resp) {
                     if (resp.success) {
                         Swal.fire({toast: true, position: 'bottom-end', icon: 'success', timer: 2500, showConfirmButton: false,
-                            title: 'Reserva nº ' + g.reserva.id_reserva + ' movida' + cambio + ': ' + resp.dias + ' días' + (resp.total_recalculado ? ', ' + resEuros(resp.total) : ' (total ajustado a mano: no cambia)')});
+                            title: 'Reserva nº ' + g.reserva.id_reserva + ' movida' + cambio + ': ' + resp.dias + ' días' + (resp.total_recalculado ? ', ' + resEuros(resp.total + resp.total_extras) : ' (alquiler ajustado a mano: no cambia)')});
                     } else {
                         Swal.fire({title: 'No se pudo mover', html: resTexto(resp.message), icon: 'error'});
                     }

@@ -228,6 +228,9 @@ $badgeSolicitudes = $solicitudes > 0
                     comprobarPermiso('ver_submenu_reservas_cronograma') ? topbarBoton('inicio.php?page=reservas/cronograma', 'fa-solid fa-chart-gantt', 'Cronograma') : '',
                     comprobarPermiso('ver_submenu_reservas_listado') ? topbarBoton('inicio.php?page=reservas/listado', 'fa-solid fa-list', 'Listado de', 'reservas', $badgeReservas) : '',
                 ]);
+                echo topbarGrupo('Configuración', [
+                    comprobarPermiso('ver_submenu_reservas_extras-de-alquiler') ? topbarBoton('inicio.php?page=extras_alquiler/listado', 'fa-solid fa-puzzle-piece', 'Extras de', 'alquiler') : '',
+                ]);
                 ?>
             </div>
         </div>

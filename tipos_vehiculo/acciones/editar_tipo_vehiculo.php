@@ -19,7 +19,9 @@ if ($error !== null) {
     exit;
 }
 
-$stmt = $conex->prepare("UPDATE tipos_vehiculo SET nombre = ?, descripcion = ?, precio_dia_base = ?, fianza_base = ? WHERE id_tipo_vehiculo = ?");
-$stmt->bind_param('ssddi', $c['nombre'], $c['descripcion'], $c['precio_dia_base'], $c['fianza_base'], $id);
+// Las reservas ya hechas conservan las condiciones que se copiaron al reservar.
+$columnas = array_merge(['nombre', 'descripcion', 'precio_dia_base', 'fianza_base'], COLUMNAS_CONDICIONES_ALQUILER);
+$stmt = $conex->prepare("UPDATE tipos_vehiculo SET " . implode(', ', array_map(fn($col) => "`$col` = ?", $columnas)) . " WHERE id_tipo_vehiculo = ?");
+bindTodoTexto($stmt, array_merge(array_map(fn($col) => $c[$col], $columnas), [$id]));
 $stmt->execute();
 echo json_encode(['success' => true, 'message' => 'Tipo de vehículo editado correctamente.']);

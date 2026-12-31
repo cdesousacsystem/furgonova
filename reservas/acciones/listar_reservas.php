@@ -11,7 +11,8 @@ $vehiculo = (int)($_GET['id_vehiculo'] ?? 0);
 $stmt = $conex->prepare(
     "SELECT r.id_reserva, r.id_vehiculo, r.codigo_cliente, r.id_conductor, r.estado, r.fecha_recogida, r.fecha_devolucion,
             r.lugar_recogida, r.lugar_devolucion, r.fecha_entrega_real, r.fecha_devolucion_real, r.km_salida, r.km_entrada,
-            r.combustible_salida, r.combustible_entrada, r.precio_dia, r.dias, r.total, r.fianza, r.obs,
+            r.combustible_salida, r.combustible_entrada, r.precio_dia, r.dias, r.total, r.total_extras,
+            r.total + r.total_extras AS total_reserva, r.fianza, r.obs,
             v.matricula, CONCAT(v.marca, ' ', v.modelo) AS vehiculo, v.km_actuales,
             TRIM(CONCAT(c.nombre, ' ', c.apellidos)) AS cliente, c.movil, c.telefono,
             TRIM(CONCAT(cd.nombre, ' ', cd.apellidos)) AS conductor, mc.descripcion AS motivo_cancelacion

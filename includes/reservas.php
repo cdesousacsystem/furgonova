@@ -5,6 +5,7 @@
  * con su efecto en el vehículo. Lo usan reservas/, clientes/ y vehiculos/.
  */
 require_once __DIR__ . '/vehiculos.php';
+require_once __DIR__ . '/extras_alquiler.php';
 
 /** Estados => [texto, clase del badge, color de la barra del cronograma]. */
 const ESTADOS_RESERVA = [
@@ -62,13 +63,18 @@ function diasAlquiler(string $recogida, string $devolucion): int
     return max(1, (int)ceil($segundos / 86400));
 }
 
-/** Datos del vehículo para una reserva: tarifa aplicada (propia o del tipo), estado y km. */
+/**
+ * Datos del vehículo para una reserva: tarifa aplicada (propia o del tipo), estado, km
+ * y condiciones de km y combustible de su tipo.
+ */
 function vehiculoParaReserva(mysqli $conex, int $idVehiculo): ?array
 {
     $stmt = $conex->prepare(
         "SELECT v.id_vehiculo, v.matricula, v.marca, v.modelo, v.estado, v.km_actuales,
                 COALESCE(v.precio_dia, t.precio_dia_base, 0) AS precio_dia,
-                COALESCE(v.fianza, t.fianza_base, 0) AS fianza
+                COALESCE(v.fianza, t.fianza_base, 0) AS fianza,
+                t.km_dia_incluidos, COALESCE(t.precio_km_extra, 0) AS precio_km_extra,
+                COALESCE(t.precio_litro_combustible, 0) AS precio_litro_combustible, t.deposito_litros
            FROM vehiculos v LEFT JOIN tipos_vehiculo t ON t.id_tipo_vehiculo = v.id_tipo_vehiculo
           WHERE v.id_vehiculo = ?"
     );
@@ -80,6 +86,8 @@ function vehiculoParaReserva(mysqli $conex, int $idVehiculo): ?array
 /**
  * Convierte el formulario de reserva en [columna => valor] de `reservas`.
  * precio_dia, fianza y total quedan en null si vienen vacíos (los completa reservaCompletarImportes).
+ * Las condiciones de km y combustible solo se devuelven si vienen en el formulario (vacío en
+ * km incluidos = sin límite); si no vienen, reservaCompletarImportes pone las del vehículo.
  *
  * @return array{0: array<string, mixed>, 1: ?string} [campos, error]
  */
@@ -114,7 +122,11 @@ function reservaLeerFormulario(array $entrada): array
             return [[], "$nombre no es un importe válido."];
         }
     }
-    return [$c, null];
+    [$condiciones, $error] = condicionesAlquilerLeer($entrada);
+    if ($error !== null) {
+        return [[], $error];
+    }
+    return [$c + $condiciones, null];
 }
 
 function reservaValidarFechas(string $recogida, string $devolucion): ?string
@@ -128,13 +140,21 @@ function reservaValidarFechas(string $recogida, string $devolucion): ?string
     return null;
 }
 
-/** Días, y precio, fianza y total por defecto (tarifa del vehículo; total = precio × días). */
+/**
+ * Días, y precio, fianza y total por defecto (tarifa del vehículo; total = precio × días).
+ * Las condiciones de km y combustible que no vengan en $c se toman del tipo del vehículo.
+ */
 function reservaCompletarImportes(array $c, array $vehiculo): array
 {
     $c['dias'] = diasAlquiler($c['fecha_recogida'], $c['fecha_devolucion']);
     $c['precio_dia'] = $c['precio_dia'] ?? (float)$vehiculo['precio_dia'];
     $c['fianza'] = $c['fianza'] ?? (float)$vehiculo['fianza'];
     $c['total'] = $c['total'] ?? round($c['precio_dia'] * $c['dias'], 2);
+    foreach (COLUMNAS_CONDICIONES_ALQUILER as $col) {
+        if (!array_key_exists($col, $c)) {
+            $c[$col] = $vehiculo[$col];
+        }
+    }
     return $c;
 }
 
@@ -370,7 +390,11 @@ function enteroReservaONull($valor)
 
 /** Columnas de `reservas` que se guardan desde el formulario. */
 const COLUMNAS_FORMULARIO_RESERVA = ['id_vehiculo', 'codigo_cliente', 'id_conductor', 'fecha_recogida', 'fecha_devolucion',
-    'lugar_recogida', 'lugar_devolucion', 'precio_dia', 'dias', 'total', 'fianza', 'obs'];
+    'lugar_recogida', 'lugar_devolucion', 'precio_dia', 'dias', 'total', 'fianza', 'obs',
+    'km_dia_incluidos', 'precio_km_extra', 'precio_litro_combustible', 'deposito_litros'];
+
+/** Estados en los que ya no se cambian los extras ni las condiciones de km y combustible. */
+const ESTADOS_RESERVA_CERRADOS = ['devuelta', 'cancelada'];
 
 /**
  * Comprobaciones comunes de crear_reserva.php y editar_reserva.php sobre los campos ya
@@ -412,4 +436,130 @@ function reservaComprobarGuardado(mysqli $conex, array $c, string $estado, bool 
         }
     }
     return [reservaCompletarImportes($c, $vehiculo), null, []];
+}
+
+/* ---------------------------------------------------------------------- */
+/* EXTRAS DE LA RESERVA                                                    */
+/* ---------------------------------------------------------------------- */
+
+/**
+ * Los extras pedidos en el formulario: extras[n][id_extra], extras[n][cantidad].
+ * El formulario envía extras_enviados=1; si no viene, los extras no se tocan (null).
+ *
+ * @return array{0: ?array<int, int>, 1: ?string} [[id_extra => cantidad] o null, error]
+ */
+function reservaLeerExtrasFormulario(array $entrada): array
+{
+    if (empty($entrada['extras_enviados'])) {
+        return [null, null];
+    }
+    $pedidos = [];
+    foreach ((array)($entrada['extras'] ?? []) as $linea) {
+        $idExtra = (int)($linea['id_extra'] ?? 0);
+        $cantidad = trim((string)($linea['cantidad'] ?? '1'));
+        if ($idExtra <= 0) {
+            continue;
+        }
+        if (!ctype_digit($cantidad) || (int)$cantidad < 1 || (int)$cantidad > CANTIDAD_MAXIMA_EXTRA) {
+            return [null, 'La cantidad de cada extra debe estar entre 1 y ' . CANTIDAD_MAXIMA_EXTRA . '.'];
+        }
+        // El mismo extra dos veces: se suman las cantidades.
+        $pedidos[$idExtra] = min(CANTIDAD_MAXIMA_EXTRA, ($pedidos[$idExtra] ?? 0) + (int)$cantidad);
+    }
+    return [$pedidos, null];
+}
+
+/** Extras guardados de una reserva, por id_extra. */
+function reservaExtrasGuardados(mysqli $conex, int $idReserva): array
+{
+    $stmt = $conex->prepare("SELECT id_extra, nombre, modo, precio, cantidad, importe FROM reservas_extras WHERE id_reserva = ? ORDER BY nombre");
+    $stmt->bind_param('i', $idReserva);
+    $stmt->execute();
+    return array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), null, 'id_extra');
+}
+
+/**
+ * Convierte los extras pedidos en líneas listas para guardar. Los que la reserva ya tenía
+ * conservan su nombre, modo y precio (lo acordado); los nuevos toman los del catálogo y
+ * deben estar activos.
+ *
+ * @param array<int, int> $pedidos [id_extra => cantidad]
+ * @return array{0: array<int, array>, 1: ?string} [líneas, error]
+ */
+function reservaPrepararExtras(mysqli $conex, int $idReserva, array $pedidos): array
+{
+    $guardados = $idReserva ? reservaExtrasGuardados($conex, $idReserva) : [];
+    $nuevos = array_diff(array_keys($pedidos), array_keys($guardados));
+    $catalogo = [];
+    if ($nuevos) {
+        $marcas = rtrim(str_repeat('?, ', count($nuevos)), ', ');
+        $stmt = $conex->prepare("SELECT id_extra, nombre, modo, precio, activo FROM extras_alquiler WHERE id_extra IN ($marcas)");
+        bindTodoTexto($stmt, array_values($nuevos));
+        $stmt->execute();
+        $catalogo = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), null, 'id_extra');
+    }
+    $lineas = [];
+    foreach ($pedidos as $idExtra => $cantidad) {
+        $origen = $guardados[$idExtra] ?? $catalogo[$idExtra] ?? null;
+        if ($origen === null) {
+            return [[], 'Uno de los extras ya no existe. Vuelva a abrir la reserva.'];
+        }
+        if (!isset($guardados[$idExtra]) && !(int)$origen['activo']) {
+            return [[], 'El extra «' . $origen['nombre'] . '» ya no se ofrece.'];
+        }
+        $lineas[$idExtra] = [
+            'id_extra' => $idExtra, 'nombre' => $origen['nombre'], 'modo' => $origen['modo'],
+            'precio' => (float)$origen['precio'], 'cantidad' => $cantidad,
+        ];
+    }
+    return [$lineas, null];
+}
+
+/**
+ * Guarda los extras de una reserva (quita los que ya no estén) y su total.
+ * Devuelve el total de los extras.
+ */
+function reservaGuardarExtras(mysqli $conex, int $idReserva, array $lineas, int $dias): float
+{
+    $ids = array_keys($lineas);
+    if ($ids) {
+        $marcas = rtrim(str_repeat('?, ', count($ids)), ', ');
+        $stmt = $conex->prepare("DELETE FROM reservas_extras WHERE id_reserva = ? AND id_extra NOT IN ($marcas)");
+        bindTodoTexto($stmt, array_merge([$idReserva], $ids));
+    } else {
+        $stmt = $conex->prepare("DELETE FROM reservas_extras WHERE id_reserva = ?");
+        $stmt->bind_param('i', $idReserva);
+    }
+    $stmt->execute();
+
+    $stmt = $conex->prepare(
+        "INSERT INTO reservas_extras (id_reserva, id_extra, nombre, modo, precio, cantidad, importe) VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE cantidad = VALUES(cantidad), importe = VALUES(importe)"
+    );
+    foreach ($lineas as $l) {
+        $importe = importeExtraAlquiler($l['precio'], $l['cantidad'], $l['modo'], $dias);
+        $stmt->bind_param('iissdid', $idReserva, $l['id_extra'], $l['nombre'], $l['modo'], $l['precio'], $l['cantidad'], $importe);
+        $stmt->execute();
+    }
+    return reservaRecalcularExtras($conex, $idReserva, $dias);
+}
+
+/**
+ * Vuelve a calcular el importe de los extras con los días de la reserva (los que se cobran
+ * por día cambian al mover o alargar la reserva) y guarda su total. Devuelve el total.
+ */
+function reservaRecalcularExtras(mysqli $conex, int $idReserva, int $dias): float
+{
+    $stmt = $conex->prepare("UPDATE reservas_extras SET importe = ROUND(precio * cantidad * IF(modo = 'dia', ?, 1), 2) WHERE id_reserva = ?");
+    $stmt->bind_param('ii', $dias, $idReserva);
+    $stmt->execute();
+    $stmt = $conex->prepare(
+        "UPDATE reservas SET total_extras = (SELECT COALESCE(SUM(importe), 0) FROM reservas_extras WHERE id_reserva = ?) WHERE id_reserva = ?"
+    );
+    $stmt->bind_param('ii', $idReserva, $idReserva);
+    $stmt->execute();
+    $stmt = $conex->prepare("SELECT total_extras FROM reservas WHERE id_reserva = ?");
+    $stmt->bind_param('i', $idReserva);
+    $stmt->execute();
+    return (float)$stmt->get_result()->fetch_row()[0];
 }

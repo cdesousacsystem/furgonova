@@ -47,6 +47,8 @@ $motivosCancelacion = $conex->query("SELECT id, descripcion FROM motivos_cancela
     var NIVELES_COMBUSTIBLE = <?= json_encode(NIVELES_COMBUSTIBLE, JSON_UNESCAPED_UNICODE) ?>;
     var MOTIVOS_CANCELACION = <?= json_encode($motivosCancelacion, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?>;
     var MINUTOS_CORTESIA_RESERVA = <?= MINUTOS_CORTESIA_RESERVA ?>;
+    var MODOS_EXTRA_ALQUILER = <?= json_encode(MODOS_EXTRA_ALQUILER, JSON_UNESCAPED_UNICODE) ?>;
+    var CANTIDAD_MAXIMA_EXTRA = <?= CANTIDAD_MAXIMA_EXTRA ?>;
     var RESERVA_CONFIG = {
         puedeCrear: <?= comprobarPermiso('crear_reserva') ? 'true' : 'false' ?>,
         puedeEditar: <?= comprobarPermiso('editar_reserva') ? 'true' : 'false' ?>,

@@ -11,7 +11,8 @@ if ($error !== null) {
     exit;
 }
 
-$stmt = $conex->prepare("INSERT INTO tipos_vehiculo (nombre, descripcion, precio_dia_base, fianza_base) VALUES (?, ?, ?, ?)");
-$stmt->bind_param('ssdd', $c['nombre'], $c['descripcion'], $c['precio_dia_base'], $c['fianza_base']);
+$columnas = array_merge(['nombre', 'descripcion', 'precio_dia_base', 'fianza_base'], COLUMNAS_CONDICIONES_ALQUILER);
+$stmt = $conex->prepare("INSERT INTO tipos_vehiculo (`" . implode('`, `', $columnas) . "`) VALUES (" . rtrim(str_repeat('?, ', count($columnas)), ', ') . ")");
+bindTodoTexto($stmt, array_map(fn($col) => $c[$col], $columnas));
 $stmt->execute();
 echo json_encode(['success' => true, 'message' => 'Tipo de vehículo creado correctamente.', 'ultimoId' => (int)$conex->insert_id]);

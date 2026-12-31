@@ -13,6 +13,7 @@
                 <th>Descripción</th>
                 <th>Precio día base</th>
                 <th>Fianza base</th>
+                <th>Km incluidos</th>
                 <th>Vehículos</th>
                 <th>Acciones</th>
             </tr>
@@ -78,6 +79,16 @@
                 {data: 'descripcion', render: $.fn.dataTable.render.text()},
                 {data: 'precio_dia_base', className: 'text-end', render: (d, type) => type === 'display' ? formatoEuros(d) : d},
                 {data: 'fianza_base', className: 'text-end', render: (d, type) => type === 'display' ? formatoEuros(d) : d},
+                {
+                    data: 'km_dia_incluidos', className: 'text-end',
+                    render: function (d, type, t) {
+                        if (type !== 'display') {
+                            return d === null ? Infinity : parseInt(d, 10);
+                        }
+                        return d === null ? '<span class="text-muted">Sin límite</span>'
+                            : parseInt(d, 10).toLocaleString('es-ES') + ' km/día<br><small class="text-muted">' + formatoEuros(t.precio_km_extra) + ' por km de más</small>';
+                    }
+                },
                 {data: 'num_vehiculos', className: 'text-center'},
                 {
                     data: 'id_tipo_vehiculo', orderable: false, searchable: false,

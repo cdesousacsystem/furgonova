@@ -209,11 +209,66 @@ function tipoVehiculoLeerFormulario(mysqli $conex, array $entrada, int $excluirI
         }
         $c[$campo] = $c[$campo] ?? 0.0;
     }
+    [$condiciones, $error] = condicionesAlquilerLeer($entrada);
+    if ($error !== null) {
+        return [[], $error];
+    }
     $stmt = $conex->prepare("SELECT 1 FROM tipos_vehiculo WHERE nombre = ? AND id_tipo_vehiculo <> ?");
     $stmt->bind_param('si', $c['nombre'], $excluirId);
     $stmt->execute();
     if ($stmt->get_result()->fetch_row()) {
         return [[], 'Ya existe un tipo de vehículo con ese nombre.'];
+    }
+    // Si el formulario no trae alguna condición, la de por defecto (sin límite de km, sin cargos).
+    $condiciones += ['km_dia_incluidos' => null, 'precio_km_extra' => 0.0, 'precio_litro_combustible' => 0.0, 'deposito_litros' => null];
+    return [$c + $condiciones, null];
+}
+
+/** Columnas de las condiciones de km y combustible (en `tipos_vehiculo` y, copiadas, en `reservas`). */
+const COLUMNAS_CONDICIONES_ALQUILER = ['km_dia_incluidos', 'precio_km_extra', 'precio_litro_combustible', 'deposito_litros'];
+
+/** Capacidad máxima del depósito que se admite, en litros. */
+const DEPOSITO_MAXIMO_LITROS = 300;
+
+/**
+ * Lee las condiciones de km y combustible de un formulario (tipo de vehículo o reserva):
+ *   km_dia_incluidos          km por día que entran en el precio; vacío = sin límite (null)
+ *   precio_km_extra           € por km de más; vacío = 0
+ *   precio_litro_combustible  € por litro que falte; vacío = 0
+ *   deposito_litros           capacidad del depósito; vacío = sin indicar (null)
+ * Solo devuelve las columnas cuyo campo viene en $entrada.
+ *
+ * @return array{0: array<string, mixed>, 1: ?string} [campos, error]
+ */
+function condicionesAlquilerLeer(array $entrada): array
+{
+    $c = [];
+    $errores = [
+        'km_dia_incluidos' => 'Los km incluidos por día deben ser un número entero.',
+        'deposito_litros' => 'La capacidad del depósito debe ser un número entero de litros.',
+    ];
+    foreach ($errores as $campo => $mensaje) {
+        if (!array_key_exists($campo, $entrada)) {
+            continue;
+        }
+        $valor = trim(str_replace(['.', ' '], '', (string)$entrada[$campo]));
+        if ($valor !== '' && !ctype_digit($valor)) {
+            return [[], $mensaje];
+        }
+        $c[$campo] = $valor === '' ? null : (int)$valor;
+    }
+    if (($c['deposito_litros'] ?? null) !== null && ($c['deposito_litros'] < 1 || $c['deposito_litros'] > DEPOSITO_MAXIMO_LITROS)) {
+        return [[], 'La capacidad del depósito debe estar entre 1 y ' . DEPOSITO_MAXIMO_LITROS . ' litros.'];
+    }
+    foreach (['precio_km_extra' => 'El precio del km de más', 'precio_litro_combustible' => 'El precio del litro de combustible'] as $campo => $nombre) {
+        if (!array_key_exists($campo, $entrada)) {
+            continue;
+        }
+        $c[$campo] = numeroDecimalONull($entrada[$campo]);
+        if (trim((string)$entrada[$campo]) !== '' && ($c[$campo] === null || $c[$campo] < 0)) {
+            return [[], "$nombre no es un importe válido."];
+        }
+        $c[$campo] = round($c[$campo] ?? 0.0, $campo === 'precio_litro_combustible' ? 3 : 2);
     }
     return [$c, null];
 }

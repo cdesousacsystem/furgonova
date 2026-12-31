@@ -39,22 +39,50 @@ if ($estado === 'entregada' && $c['id_conductor'] === null) {
     responder(false, 'Una reserva entregada debe tener conductor.');
 }
 
+// En una reserva devuelta o cancelada tampoco cambian los extras ni las condiciones de km y
+// combustible (con ellas se calcula lo que se cobra al devolver). Si el formulario no trae
+// alguna condición, se conserva la de la reserva (no la del vehículo).
+$cerrada = in_array($estado, ESTADOS_RESERVA_CERRADOS, true);
+foreach (COLUMNAS_CONDICIONES_ALQUILER as $col) {
+    if ($cerrada || !array_key_exists($col, $c)) {
+        $c[$col] = $anterior[$col];
+    }
+}
+
 [$c, $error, $conflictos] = reservaComprobarGuardado($conex, $c, $estado, $cambiaCliente, $cambiaVehiculo, $id);
 if ($error !== null) {
     responder(false, $error, $conflictos ? ['conflictos' => $conflictos] : []);
 }
+$extras = null;
+if (!$cerrada) {
+    [$pedidos, $error] = reservaLeerExtrasFormulario($_POST);
+    if ($error === null && $pedidos !== null) {
+        [$extras, $error] = reservaPrepararExtras($conex, $id, $pedidos);
+    }
+    if ($error !== null) {
+        responder(false, $error);
+    }
+}
 
 $columnas = COLUMNAS_FORMULARIO_RESERVA;
 $valores = array_map(fn($col) => $c[$col], $columnas);
+$conex->begin_transaction();
 try {
     $stmt = $conex->prepare("UPDATE reservas SET " . implode(', ', array_map(fn($col) => "`$col` = ?", $columnas)) . " WHERE id_reserva = ?");
     bindTodoTexto($stmt, array_merge($valores, [$id]));
     $stmt->execute();
+    // Sin extras en el formulario (null) se conservan, pero los que van por día siguen los días nuevos.
+    $totalExtras = $extras !== null
+        ? reservaGuardarExtras($conex, $id, $extras, $c['dias'])
+        : reservaRecalcularExtras($conex, $id, $c['dias']);
+    $conex->commit();
 } catch (mysqli_sql_exception $e) {
+    $conex->rollback();
     error_log('editar_reserva: ' . $e->getMessage());
     responder(false, 'Error al guardar la reserva.');
 }
 
 responder(true, 'Reserva guardada correctamente.', [
-    'id_reserva' => $id, 'dias' => $c['dias'], 'total' => $c['total'], 'precio_dia' => $c['precio_dia'], 'fianza' => $c['fianza'],
+    'id_reserva' => $id, 'dias' => $c['dias'], 'total' => $c['total'], 'total_extras' => $totalExtras,
+    'precio_dia' => $c['precio_dia'], 'fianza' => $c['fianza'],
 ]);

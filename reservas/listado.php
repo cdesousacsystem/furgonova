@@ -177,7 +177,7 @@
                     }
                 },
                 {data: 'dias', title: 'Días', className: 'text-end'},
-                {data: 'total', title: 'Total', className: 'text-end', render: (d, type) => type === 'display' ? resEuros(d) : parseFloat(d)},
+                {data: 'total_reserva', title: 'Total', className: 'text-end', render: (d, type) => type === 'display' ? resEuros(d) : parseFloat(d)},
                 {
                     data: 'id_reserva', title: 'Acciones', orderable: false, searchable: false,
                     render: function (id, type, r) {

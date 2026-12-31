@@ -18,6 +18,8 @@ $r = [
     'lugar_recogida' => '', 'lugar_devolucion' => '', 'precio_dia' => null, 'dias' => diasAlquiler($recogida, $devolucion),
     'total' => null, 'fianza' => null, 'obs' => '', 'km_salida' => null, 'km_entrada' => null,
     'combustible_salida' => null, 'combustible_entrada' => null, 'fecha_entrega_real' => null, 'fecha_devolucion_real' => null,
+    // Las condiciones de km y combustible las rellena reservas.js con las del vehículo elegido.
+    'km_dia_incluidos' => null, 'precio_km_extra' => null, 'precio_litro_combustible' => null, 'deposito_litros' => null,
 ];
 $esAlta = true;
 $idFormulario = 'form_crear_reserva';

@@ -44,8 +44,19 @@ if ($error !== null) {
 $dias = diasAlquiler($recogida, $devolucion);
 $totalCalculado = abs((float)$r['total'] - round((float)$r['precio_dia'] * (int)$r['dias'], 2)) < 0.005;
 $total = $totalCalculado ? round((float)$r['precio_dia'] * $dias, 2) : (float)$r['total'];
-$stmt = $conex->prepare("UPDATE reservas SET id_vehiculo = ?, fecha_recogida = ?, fecha_devolucion = ?, dias = ?, total = ? WHERE id_reserva = ?");
-$stmt->bind_param('issidi', $idVehiculo, $recogida, $devolucion, $dias, $total, $id);
-$stmt->execute();
+// Las condiciones de km y combustible acordadas se conservan aunque cambie el vehículo (como el precio).
+$conex->begin_transaction();
+try {
+    $stmt = $conex->prepare("UPDATE reservas SET id_vehiculo = ?, fecha_recogida = ?, fecha_devolucion = ?, dias = ?, total = ? WHERE id_reserva = ?");
+    $stmt->bind_param('issidi', $idVehiculo, $recogida, $devolucion, $dias, $total, $id);
+    $stmt->execute();
+    $totalExtras = reservaRecalcularExtras($conex, $id, $dias);
+    $conex->commit();
+} catch (mysqli_sql_exception $e) {
+    $conex->rollback();
+    error_log('mover_reserva: ' . $e->getMessage());
+    echo json_encode(['success' => false, 'message' => 'Error al mover la reserva.']);
+    exit;
+}
 echo json_encode(['success' => true, 'message' => 'Reserva movida.', 'dias' => $dias, 'total' => $total,
-                  'total_recalculado' => $totalCalculado]);
+                  'total_extras' => $totalExtras, 'total_recalculado' => $totalCalculado]);
