@@ -153,6 +153,12 @@ if (comprobarPermiso('ver_reservas')) {
             createdRow: (fila, p) => $(fila).on('dblclick', () => modalEditarPresupuesto(parseInt(p.id_presupuesto, 10))),
             language: {url: 'https://cdn.datatables.net/plug-ins/2.3.5/i18n/es-ES.json'}
         });
+        // "Hacer presupuesto" desde el alta de una reserva en otra pantalla: se abre aquí con sus datos.
+        var datosDesdeReserva = JSON.parse(sessionStorage.getItem('nuevo_presupuesto_desde_reserva') || 'null');
+        sessionStorage.removeItem('nuevo_presupuesto_desde_reserva');
+        if (datosDesdeReserva && PRESUPUESTO_CONFIG.puedeCrear) {
+            modalNuevoPresupuesto(datosDesdeReserva);
+        }
         $('#filtro_estado_presupuesto, #filtro_desde_presupuesto, #filtro_hasta_presupuesto, #filtro_sin_cliente_presupuesto').on('change', refrescarPresupuestos);
     });
 

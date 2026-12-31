@@ -636,3 +636,32 @@ function listarReservasFicha(contenedor, params) {
             '</table></div>');
     });
 }
+
+/* ---------------------------------------------------------------------- */
+/* HACER PRESUPUESTO DESDE EL ALTA                                         */
+/* ---------------------------------------------------------------------- */
+
+/**
+ * Botón "Hacer presupuesto" del alta de reserva: en lugar de reservar, abre un presupuesto
+ * nuevo con el cliente, el vehículo, las fechas, los precios, las condiciones y los extras
+ * escritos. En la pantalla de Presupuestos se abre ahí mismo; en otra, se va a Presupuestos.
+ */
+function presupuestoDesdeReserva() {
+    var form = $('#form_crear_reserva');
+    if (!form.length) {
+        return;
+    }
+    var datos = form.serializeArray().filter(d => d.name !== 'estado' && d.name !== 'id_conductor');
+    datos.push({name: 'desde_reserva', value: 1});
+    if (!$('#res_recogida').val() || !$('#res_devolucion').val()) {
+        Swal.fire({title: 'Indique las fechas de recogida y de devolución.', icon: 'error', confirmButtonText: 'Cerrar'});
+        return;
+    }
+    $('#modal_nueva_reserva').modal('hide');
+    if (typeof modalNuevoPresupuesto === 'function' && $('#modal_nuevo_presupuesto').length) {
+        setTimeout(() => modalNuevoPresupuesto(datos), 300);
+        return;
+    }
+    sessionStorage.setItem('nuevo_presupuesto_desde_reserva', JSON.stringify(datos));
+    window.location.href = 'inicio.php?page=presupuestos/listado';
+}

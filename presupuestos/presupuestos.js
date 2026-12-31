@@ -82,8 +82,13 @@ function formularioPresupuesto() {
     return $('#form_crear_presupuesto, #form_editar_presupuesto').first();
 }
 
-/** CREAR. opciones: {codigo_cliente, id_tipo_vehiculo, id_vehiculo, fecha_recogida, fecha_devolucion} */
+/**
+ * CREAR. opciones: {codigo_cliente, id_tipo_vehiculo, id_vehiculo, fecha_recogida, fecha_devolucion}, o el
+ * formulario de una reserva nueva (serializeArray con desde_reserva=1): entonces no se aplica la tarifa,
+ * porque los precios y las condiciones ya vienen de la reserva.
+ */
 function modalNuevoPresupuesto(opciones) {
+    var desdeReserva = Array.isArray(opciones);
     $.ajax({
         url: 'presupuestos/body_crear_presupuesto.php',
         method: 'POST',
@@ -92,7 +97,10 @@ function modalNuevoPresupuesto(opciones) {
             $('#body_modal_nuevo_presupuesto').html(html);
             prepararFormularioPresupuesto($('#modal_nuevo_presupuesto'));
             // Si viene con tipo o vehículo, su tarifa.
-            if ($('#pre_tipo').val() || $('#pre_vehiculo').val()) {
+            if (desdeReserva) {
+                recalcularPresupuesto();
+                comprobarDisponibilidadPresupuesto();
+            } else if ($('#pre_tipo').val() || $('#pre_vehiculo').val()) {
                 aplicarTarifaPresupuesto();
             }
         },

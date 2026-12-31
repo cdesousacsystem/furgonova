@@ -17,7 +17,15 @@ $motivosCancelacion = $conex->query("SELECT id, descripcion FROM motivos_cancela
             <div class="modal-footer">
                 <div class="w-100 d-flex justify-content-between align-items-center">
                     <button type="button" class="btn btn-danger" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i>&nbsp;Cerrar</button>
-                    <button type="button" class="btn btn-success" id="btn_modal_nueva_reserva" onclick="guardarReserva()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Guardar</button>
+                    <div class="d-flex gap-2">
+                        <?php if (comprobarPermiso('crear_presupuesto')): ?>
+                            <button type="button" class="btn btn-outline-primary" onclick="presupuestoDesdeReserva()"
+                                    title="En lugar de reservar, hace un presupuesto con estos datos (no ocupa el vehículo)">
+                                <i class="fa-solid fa-file-signature"></i>&nbsp;Hacer presupuesto
+                            </button>
+                        <?php endif; ?>
+                        <button type="button" class="btn btn-success" id="btn_modal_nueva_reserva" onclick="guardarReserva()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Guardar</button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -26,6 +26,43 @@ $lineas = [[
     'tipo' => 'alquiler', 'id_extra' => null, 'descripcion' => 'Alquiler de vehículo', 'comentario' => '',
     'por_dia' => 1, 'unidades' => 1, 'precio' => 0, 'descuento' => 0, 'tipo_iva' => IVA_PRESUPUESTO_DEFECTO,
 ]];
+
+// Desde el alta de una reserva (botón "Hacer presupuesto"): llega su formulario y se copian
+// el precio por día, la fianza, las condiciones, los lugares, los extras y las observaciones.
+if (!empty($_POST['desde_reserva'])) {
+    $p['lugar_recogida'] = mb_substr(trim((string)($_POST['lugar_recogida'] ?? '')), 0, 150, 'UTF-8');
+    $p['lugar_devolucion'] = mb_substr(trim((string)($_POST['lugar_devolucion'] ?? '')), 0, 150, 'UTF-8');
+    $p['fianza'] = max(0.0, numeroDecimalONull($_POST['fianza'] ?? '') ?? 0.0);
+    $p['observaciones'] = trim((string)($_POST['obs'] ?? ''));
+    [$condiciones, $errorCondiciones] = condicionesAlquilerLeer($_POST);
+    if ($errorCondiciones === null) {
+        $p = array_merge($p, $condiciones);
+    }
+    $vehiculoReserva = $p['id_vehiculo'] ? vehiculoParaReserva($conex, (int)$p['id_vehiculo']) : null;
+    if ($vehiculoReserva) {
+        $stmt = $conex->prepare("SELECT id_tipo_vehiculo FROM vehiculos WHERE id_vehiculo = ?");
+        $stmt->bind_param('i', $p['id_vehiculo']);
+        $stmt->execute();
+        $p['id_tipo_vehiculo'] = ((int)($stmt->get_result()->fetch_row()[0] ?? 0)) ?: $p['id_tipo_vehiculo'];
+        $lineas[0]['descripcion'] = "Alquiler · {$vehiculoReserva['matricula']} · {$vehiculoReserva['marca']} {$vehiculoReserva['modelo']}";
+    }
+    $lineas[0]['precio'] = max(0.0, numeroDecimalONull($_POST['precio_dia'] ?? '') ?? 0.0);
+
+    $catalogo = array_column(extrasAlquilerActivos($conex), null, 'id_extra');
+    foreach ((array)($_POST['extras'] ?? []) as $extra) {
+        $id = (int)($extra['id_extra'] ?? 0);
+        $cantidad = (int)($extra['cantidad'] ?? 0);
+        if (!isset($catalogo[$id]) || $cantidad < 1) {
+            continue;
+        }
+        $lineas[] = [
+            'tipo' => 'extra', 'id_extra' => $id, 'descripcion' => $catalogo[$id]['nombre'], 'comentario' => '',
+            'por_dia' => $catalogo[$id]['modo'] === 'dia' ? 1 : 0, 'unidades' => min($cantidad, CANTIDAD_MAXIMA_EXTRA),
+            'precio' => (float)$catalogo[$id]['precio'], 'descuento' => 0, 'tipo_iva' => IVA_PRESUPUESTO_DEFECTO,
+        ];
+        unset($catalogo[$id]); // un extra, una línea
+    }
+}
 $esAlta = true;
 $idFormulario = 'form_crear_presupuesto';
 $editable = true;
