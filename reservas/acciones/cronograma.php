@@ -24,7 +24,7 @@ $stmt = $conex->prepare(
        FROM reservas r
        JOIN clientes c ON c.codigo_cliente = r.codigo_cliente
   LEFT JOIN clientes_conductores cd ON cd.id_conductor = r.id_conductor
-      WHERE r.fecha_recogida < ?
+      WHERE COALESCE(IF(r.estado IN ('entregada', 'devuelta'), r.fecha_entrega_real, NULL), r.fecha_recogida) < ?
         AND IF(r.estado = 'entregada', GREATEST(r.fecha_devolucion, NOW()), COALESCE(IF(r.estado = 'devuelta', r.fecha_devolucion_real, NULL), r.fecha_devolucion)) > ?
         AND (? = 1 OR r.estado <> 'cancelada')
    ORDER BY r.fecha_recogida"
