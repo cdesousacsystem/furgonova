@@ -227,7 +227,6 @@ foreach ($conex->query(
                 <div class="btn-group" id="crono_vistas">
                     <button type="button" class="btn btn-fc" data-vista="7">Semana</button>
                     <button type="button" class="btn btn-fc" data-vista="14">2 semanas</button>
-                    <button type="button" class="btn btn-fc" data-vista="mes">Mes</button>
                 </div>
             </div>
             <div class="crono" id="crono"><div class="crono-vacio">Cargando…</div></div>
@@ -247,6 +246,7 @@ foreach ($conex->query(
         var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
         var HORA_POR_DEFECTO = 9;
         var prefs = Object.assign({vista: '14'}, JSON.parse(localStorage.getItem(CLAVE_PREFERENCIAS) || '{}'));
+        if (['7', '14'].indexOf(String(prefs.vista)) === -1) prefs.vista = '14'; // la vista Mes ya no existe
         var inicio = lunes(sessionStorage.getItem('furgonova_cronograma_inicio') ? parseFecha(sessionStorage.getItem('furgonova_cronograma_inicio')) : hoy());
         var datos = null, numDias = 14, anchoDia = 60, miniCalendario = null;
         var gesto = null;
