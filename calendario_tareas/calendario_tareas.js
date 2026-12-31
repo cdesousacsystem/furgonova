@@ -86,6 +86,7 @@ $(function () {
             info.el.title = info.event.title +
                 '\nResponsable: ' + (p.nombre_responsable || 'sin asignar') +
                 '\nEstado: ' + p.estado + (p.telefono ? '\nTeléfono: ' + p.telefono : '') + (p.obs ? '\n' + p.obs : '');
+            info.el.addEventListener('contextmenu', e => menuTareaCalendario(e, info.event));
         },
         eventClick: function (info) {
             info.jsEvent.preventDefault();
@@ -146,4 +147,45 @@ function moverTareaCalendario(info) {
         info.revert();
         Swal.fire({title: 'No se pudo mover la tarea.', icon: 'error', confirmButtonText: 'Cerrar'});
     });
+}
+
+/** Menú del clic derecho sobre una tarea: editar, eliminar y cambiar el estado. */
+function menuTareaCalendario(e, evento) {
+    var p = evento.extendedProps;
+    MenuContextual.abrir(e, {
+        titulo: evento.title,
+        opciones: [
+            {texto: 'Editar', icono: 'fa-pen-to-square', accion: () => abrirTareaCalendario(p.id_tarea)},
+            {texto: 'Eliminar', icono: 'fa-trash-can', peligro: true, accion: () => borrarTareaCalendario(p.id_tarea, evento.title),
+                deshabilitado: !TAREAS_CALENDARIO.puedeBorrar, aviso: TAREAS_CALENDARIO.puedeBorrar ? '' : 'No tiene permiso para borrar tareas'},
+            '-',
+            {etiqueta: 'Estado', select: TAREAS_CALENDARIO.estados, valor: p.estado, deshabilitado: !TAREAS_CALENDARIO.puedeEditar,
+                alCambiar: estado => cambiarEstadoTareaCalendario(p.id_tarea, estado)}
+        ]
+    });
+}
+
+function accionTareaCalendario(url, datos) {
+    $.ajax({
+        url: url, method: 'POST', dataType: 'json', data: datos,
+        success: function (resp) {
+            Swal.fire({title: resp.message, icon: resp.success ? 'success' : 'error', timer: resp.success ? 1500 : undefined,
+                showConfirmButton: !resp.success, confirmButtonText: 'Cerrar'});
+            refrescarCalendarioTareas();
+        },
+        error: function (xhr) {
+            Swal.fire({title: (xhr.responseJSON || {}).message || 'No se pudo completar la acción.', icon: 'error', confirmButtonText: 'Cerrar'});
+        }
+    });
+}
+
+function cambiarEstadoTareaCalendario(idTarea, estado) {
+    accionTareaCalendario('calendario_tareas/acciones/estado_tarea.php', {id_tarea: idTarea, estado: estado});
+}
+
+function borrarTareaCalendario(idTarea, titulo) {
+    Swal.fire({
+        title: '¿Eliminar la tarea?', text: titulo + ' (también sus comentarios)', icon: 'warning',
+        showCancelButton: true, confirmButtonText: 'Sí, eliminar', cancelButtonText: 'No', confirmButtonColor: '#dc3545'
+    }).then(r => r.isConfirmed && accionTareaCalendario('calendario_tareas/acciones/borrar_tarea.php', {id_tarea: idTarea}));
 }

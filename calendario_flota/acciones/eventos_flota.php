@@ -138,7 +138,7 @@ if (isset($tipos['reservas']) && $verReservas) {
     $inicio = "$desde 00:00:00";
     $fin = "$hasta 00:00:00";
     $stmt = $conex->prepare(
-        "SELECT r.id_reserva, r.id_vehiculo, r.estado, COALESCE(r.fecha_entrega_real, r.fecha_recogida) AS entrega,
+        "SELECT r.id_reserva, r.id_vehiculo, r.estado, r.km_salida, COALESCE(r.fecha_entrega_real, r.fecha_recogida) AS entrega,
                 COALESCE(r.fecha_devolucion_real, r.fecha_devolucion) AS devolucion, r.lugar_recogida, r.lugar_devolucion,
                 TRIM(CONCAT(c.nombre, ' ', c.apellidos)) AS cliente, v.matricula, v.marca, v.modelo
            FROM reservas r
@@ -163,6 +163,7 @@ if (isset($tipos['reservas']) && $verReservas) {
                 'color' => COLORES_FLOTA[$campo],
                 'extendedProps' => [
                     'clase' => 'reserva', 'id_reserva' => (int)$r['id_reserva'], 'id_vehiculo' => (int)$r['id_vehiculo'],
+                    'estado' => $r['estado'], 'km_salida' => $r['km_salida'] === null ? null : (int)$r['km_salida'],
                     'detalle' => $nombreVehiculo($r) . "\nReserva nº {$r['id_reserva']} (" . (ESTADOS_RESERVA[$r['estado']][0] ?? $r['estado']) . ")"
                         . ($lugar ? "\n$lugar" : ''),
                 ],

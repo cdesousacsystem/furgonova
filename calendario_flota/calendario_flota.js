@@ -67,6 +67,7 @@ $(function () {
         datesSet: info => miniCalendarioFlota && miniCalendarioFlota.verRango(info.start, info.end),
         eventDidMount: function (info) {
             info.el.title = info.event.title + (info.event.extendedProps.detalle ? '\n' + info.event.extendedProps.detalle : '');
+            info.el.addEventListener('contextmenu', e => menuEventoFlota(e, info.event));
         },
         eventClick: function (info) {
             info.jsEvent.preventDefault();
@@ -128,4 +129,35 @@ function nuevoMantenimientoCalendario(opciones) {
         opciones.id_vehiculo = marcados.val();
     }
     modalNuevoMantenimiento(opciones);
+}
+
+/**
+ * Menú del clic derecho: Editar (el mantenimiento o la reserva; en un vencimiento o una revisión,
+ * programar el mantenimiento) y, en las reservas, Registrar devolución (solo si el vehículo está entregado).
+ */
+function menuEventoFlota(e, evento) {
+    var p = evento.extendedProps;
+    var opciones = [];
+    if (p.clase === 'mantenimiento' || p.clase === 'reserva') {
+        opciones.push({texto: 'Editar', icono: 'fa-pen-to-square', accion: () => abrirEventoFlota(evento),
+            deshabilitado: p.clase === 'mantenimiento' ? typeof modalEditarMantenimiento !== 'function' : typeof modalEditarReserva !== 'function'});
+    } else {
+        var puedeProgramar = typeof MANTENIMIENTO_CONFIG !== 'undefined' && MANTENIMIENTO_CONFIG.puedeCrear;
+        opciones.push({texto: 'Programar ' + (p.concepto === 'Seguro' ? 'la renovación' : 'el mantenimiento'), icono: 'fa-calendar-plus',
+            deshabilitado: !puedeProgramar, aviso: puedeProgramar ? '' : 'No tiene permiso para crear mantenimientos',
+            accion: () => nuevoMantenimientoCalendario({
+                id_vehiculo: p.id_vehiculo, id_tipo_mantenimiento: p.id_tipo_mantenimiento, fecha_inicio: evento.startStr.substring(0, 10),
+                descripcion: p.concepto === 'Seguro' ? 'Renovación del seguro' : ''
+            })});
+    }
+    if (p.clase === 'reserva') {
+        var puedeEditar = typeof RESERVA_CONFIG !== 'undefined' && RESERVA_CONFIG.puedeEditar;
+        var entregada = p.estado === 'entregada';
+        opciones.push({texto: 'Registrar devolución', icono: 'fa-flag-checkered',
+            deshabilitado: !puedeEditar || !entregada,
+            aviso: !puedeEditar ? 'No tiene permiso para editar reservas'
+                : (entregada ? '' : (p.estado === 'devuelta' ? 'La devolución ya está registrada' : 'El vehículo aún no se ha entregado')),
+            accion: () => cambiarEstadoReserva(p.id_reserva, 'devuelta', {km_salida: p.km_salida})});
+    }
+    MenuContextual.abrir(e, {titulo: evento.title, opciones: opciones});
 }

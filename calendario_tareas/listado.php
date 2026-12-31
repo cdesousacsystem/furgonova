@@ -2,7 +2,7 @@
 // Calendario de tareas (Inicio): las tareas de tareas/ en un calendario, por responsable y estado.
 // A la izquierda, el mini calendario del mes y los filtros desplegables (responsables y estados).
 // Al pulsar una tarea se abre en su ventana (tareas/listado.php); al pulsar un hueco, una tarea nueva.
-// Se pueden arrastrar y alargar para cambiar sus fechas.
+// Se pueden arrastrar y alargar para cambiar sus fechas. Con el clic derecho: editar, eliminar y cambiar el estado.
 $usuariosTareas = $conex->query("SELECT id_usuario, nombre, color FROM usuarios WHERE activo = 's' AND (baja IS NULL OR baja = '' OR baja = 'n') ORDER BY nombre")
     ->fetch_all(MYSQLI_ASSOC);
 $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
@@ -65,7 +65,7 @@ $estadosTarea = ['abierto' => ['Abiertas', '#0d6efd', true], 'cerrado' => ['Cerr
                 </div>
             </div>
         </div>
-        <div class="text-muted px-1" style="font-size: .75rem;"><i class="fa-solid fa-circle-info"></i> Arrastre una tarea para cambiarle la fecha.</div>
+        <div class="text-muted px-1" style="font-size: .75rem;"><i class="fa-solid fa-circle-info"></i> Arrastre una tarea para cambiarle la fecha. Con el botón derecho, más opciones.</div>
     </aside>
 
     <div class="calendario-principal card">
@@ -90,4 +90,13 @@ $estadosTarea = ['abierto' => ['Abiertas', '#0d6efd', true], 'cerrado' => ['Cerr
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
 <script src="assets/js/mini_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/mini_calendario.js') ?>"></script>
 <script src="assets/js/filtros_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/filtros_calendario.js') ?>"></script>
+<script src="assets/js/menu_contextual.js?v=<?= filemtime(__DIR__ . '/../assets/js/menu_contextual.js') ?>"></script>
+<script>
+    // Lo que se puede hacer desde el menú del clic derecho.
+    var TAREAS_CALENDARIO = {
+        puedeEditar: <?= comprobarPermiso('editar_tarea') ? 'true' : 'false' ?>,
+        puedeBorrar: <?= comprobarPermiso('borrar_tarea') ? 'true' : 'false' ?>,
+        estados: [{valor: 'abierto', texto: 'Abierta'}, {valor: 'cerrado', texto: 'Cerrada'}, {valor: 'cancelada', texto: 'Cancelada'}]
+    };
+</script>
 <script src="calendario_tareas/calendario_tareas.js?v=<?= filemtime(__DIR__ . '/calendario_tareas.js') ?>"></script>

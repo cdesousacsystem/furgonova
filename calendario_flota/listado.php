@@ -3,7 +3,7 @@
 // revisiones periódicas por hacer y entregas/devoluciones de las reservas.
 // A la izquierda, el mini calendario del mes y los filtros desplegables (vehículos por tipo y qué mostrar).
 // Al pulsar un mantenimiento o una reserva se abre su modal; al pulsar un vencimiento,
-// una revisión o un día, se programa un mantenimiento.
+// una revisión o un día, se programa un mantenimiento. Con el clic derecho: editar y, en las reservas, registrar la devolución.
 $puedeMantenimientos = comprobarPermiso('ver_submenu_flota_mantenimientos');
 $puedeReservas = comprobarPermiso('ver_reservas') || comprobarPermiso('ver_submenu_reservas_cronograma');
 $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
@@ -132,4 +132,5 @@ if ($puedeReservas) {
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
 <script src="assets/js/mini_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/mini_calendario.js') ?>"></script>
 <script src="assets/js/filtros_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/filtros_calendario.js') ?>"></script>
+<script src="assets/js/menu_contextual.js?v=<?= filemtime(__DIR__ . '/../assets/js/menu_contextual.js') ?>"></script>
 <script src="calendario_flota/calendario_flota.js?v=<?= filemtime(__DIR__ . '/calendario_flota.js') ?>"></script>
