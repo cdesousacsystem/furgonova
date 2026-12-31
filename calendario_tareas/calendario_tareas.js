@@ -1,0 +1,116 @@
+/*
+ * Calendario de tareas (calendario_tareas/listado.php), con FullCalendar.
+ * Endpoints: calendario_tareas/acciones/eventos_tareas.php y mover_tarea.php.
+ * Las tareas se crean y editan en su ventana de siempre (tareas/listado.php), que al
+ * guardar llama a window.opener.refrescarTabla(): aquí eso recarga el calendario.
+ */
+var calendarioTareas = null;
+var OPCIONES_VENTANA_TAREA = 'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=1200,height=800';
+
+function textoTarea(valor) {
+    return $('<div>').text(valor === null || valor === undefined ? '' : String(valor)).html();
+}
+
+/** Iniciales del responsable para la etiqueta de cada tarea. */
+function inicialesTarea(nombre) {
+    return String(nombre || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+}
+
+$(function () {
+    calendarioTareas = new FullCalendar.Calendar(document.getElementById('calendario_tareas'), {
+        locale: 'es',
+        firstDay: 1,
+        height: 'auto',
+        initialView: 'dayGridMonth',
+        headerToolbar: {left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth'},
+        buttonText: {today: 'Hoy', month: 'Mes', week: 'Semana', list: 'Lista'},
+        navLinks: true,
+        dayMaxEvents: 4,
+        editable: true,
+        eventSources: [{
+            url: 'calendario_tareas/acciones/eventos_tareas.php',
+            extraParams: () => ({
+                responsable: $('#filtro_responsable_tareas').val(),
+                estados: $('.filtro-estado-tarea:checked').map((i, e) => e.value).get().join(',')
+            }),
+            failure: () => Swal.fire({title: 'No se pudieron cargar las tareas.', icon: 'error', confirmButtonText: 'Cerrar'})
+        }],
+        eventContent: function (arg) {
+            var p = arg.event.extendedProps;
+            var iniciales = inicialesTarea(p.nombre_responsable);
+            var hora = arg.timeText ? '<b>' + textoTarea(arg.timeText) + '</b> ' : '';
+            return {
+                html: '<div class="text-truncate px-1" style="font-size: .8rem;">' + hora +
+                    (iniciales ? '<span class="badge bg-light text-dark me-1" title="' + textoTarea(p.nombre_responsable) + '">' + textoTarea(iniciales) + '</span>' : '') +
+                    textoTarea(arg.event.title) + '</div>'
+            };
+        },
+        eventDidMount: function (info) {
+            var p = info.event.extendedProps;
+            info.el.title = info.event.title +
+                '\nResponsable: ' + (p.nombre_responsable || 'sin asignar') +
+                '\nEstado: ' + p.estado + (p.telefono ? '\nTeléfono: ' + p.telefono : '') + (p.obs ? '\n' + p.obs : '');
+        },
+        eventClick: function (info) {
+            info.jsEvent.preventDefault();
+            abrirTareaCalendario(info.event.extendedProps.id_tarea);
+        },
+        dateClick: info => nuevaTareaCalendario(info.dateStr.substring(0, 10)),
+        eventDrop: moverTareaCalendario,
+        eventResize: moverTareaCalendario
+    });
+    calendarioTareas.render();
+    $('#filtro_responsable_tareas, .filtro-estado-tarea').on('change', () => calendarioTareas.refetchEvents());
+});
+
+/** La ventana de tareas llama a esto al guardar. */
+window.refrescarTabla = function () {
+    if (calendarioTareas) {
+        calendarioTareas.refetchEvents();
+    }
+};
+
+function abrirTareaCalendario(idTarea) {
+    sessionStorage.setItem('id_tarea', idTarea);
+    window.open('inicio.php?page=tareas/listado', '', OPCIONES_VENTANA_TAREA);
+    sessionStorage.removeItem('id_tarea');
+}
+
+/** Tarea nueva (fecha: Y-m-d del día pulsado, opcional). */
+function nuevaTareaCalendario(fecha) {
+    sessionStorage.setItem('nueva_tarea', true);
+    if (fecha) {
+        sessionStorage.setItem('nueva_tarea_fecha', fecha);
+    }
+    window.open('inicio.php?page=tareas/listado', '', OPCIONES_VENTANA_TAREA);
+    sessionStorage.removeItem('nueva_tarea');
+    sessionStorage.removeItem('nueva_tarea_fecha');
+}
+
+/** Al arrastrar o alargar: guarda las nuevas fechas (si falla, la tarea vuelve a su sitio). */
+function moverTareaCalendario(info) {
+    var formato = d => FullCalendar.formatDate(d, {year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false});
+    var iso = d => {
+        if (!d) {
+            return '';
+        }
+        var z = n => String(n).padStart(2, '0');
+        return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes());
+    };
+    $.post('calendario_tareas/acciones/mover_tarea.php', {
+        id_tarea: info.event.extendedProps.id_tarea,
+        start: iso(info.event.start),
+        end: iso(info.event.end),
+        todo_el_dia: info.event.allDay ? 1 : 0
+    }, null, 'json').done(function (r) {
+        if (!r.success) {
+            info.revert();
+            Swal.fire({title: r.message, icon: 'error', confirmButtonText: 'Cerrar'});
+            return;
+        }
+        Swal.fire({title: 'Tarea movida', text: info.event.title + ': ' + formato(info.event.start), icon: 'success', timer: 1200, showConfirmButton: false});
+    }).fail(function () {
+        info.revert();
+        Swal.fire({title: 'No se pudo mover la tarea.', icon: 'error', confirmButtonText: 'Cerrar'});
+    });
+}

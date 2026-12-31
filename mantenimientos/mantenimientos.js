@@ -56,7 +56,7 @@ function badgeAviso(aviso) {
 
 /**
  * CREAR. Abre el modal de alta. opciones:
- *   {id_vehiculo, id_tipo_mantenimiento, fijar_vehiculo, estado, descripcion}
+ *   {id_vehiculo, id_tipo_mantenimiento, fijar_vehiculo, estado, descripcion, fecha_inicio}
  */
 function modalNuevoMantenimiento(opciones) {
     opciones = opciones || {};
@@ -75,6 +75,9 @@ function modalNuevoMantenimiento(opciones) {
             }
             if (opciones.descripcion) {
                 $('#mant_descripcion').val(opciones.descripcion);
+            }
+            if (opciones.fecha_inicio) {
+                $('#mant_fecha_inicio').val(opciones.fecha_inicio); // desde el calendario de la flota
             }
             prepararFormularioMantenimiento($('#modal_nuevo_mantenimiento'));
         },

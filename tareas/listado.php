@@ -94,12 +94,15 @@
 
         const ultimoIdTarea = sessionStorage.getItem('id_tarea');
         const nuevaTarea = sessionStorage.getItem('nueva_tarea');
+        // Desde el calendario de tareas: el día pulsado.
+        const fechaNuevaTarea = sessionStorage.getItem('nueva_tarea_fecha');
+        sessionStorage.removeItem('nueva_tarea_fecha');
         if(ultimoIdTarea) {
             modalEditarTarea(ultimoIdTarea,true);
             sessionStorage.removeItem('id_tarea');
         }
         if(nuevaTarea) {
-            modalNuevoTarea(true);
+            modalNuevoTarea(true, fechaNuevaTarea);
             sessionStorage.removeItem('nueva_tarea');
         }
         sessionStorage.removeItem('id_tarea');
@@ -268,7 +271,7 @@
     }
 
     //CREAR FAMILIAS
-    function modalNuevoTarea(ventana) {
+    function modalNuevoTarea(ventana, fecha) {
         var modal = $('#modal_nuevo_tareas');
 
         $.ajax({
@@ -279,6 +282,9 @@
                 if (ventana) {
                     
                     $('#body_modal_nuevo_tareas').html(resp.htmlContent);
+                    if (fecha) {
+                        $('#fecha_ini, #fecha_fin').val(fecha);
+                    }
                     // Mostrar el modal
                     modal.modal('show');
                 }else{

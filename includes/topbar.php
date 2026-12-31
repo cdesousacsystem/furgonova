@@ -192,6 +192,7 @@ $badgeSolicitudes = $solicitudes > 0
                 <?php
                 echo topbarGrupo('Tareas', [
                     comprobarPermiso('ver_submenu_inicio_tareas') ? topbarBoton('inicio.php?page=tareas/listado', 'fa-solid fa-tasks', 'Tareas', '&nbsp;', $badgeTareas) : '',
+                    comprobarPermiso('ver_submenu_inicio_calendario-de-tareas') ? topbarBoton('inicio.php?page=calendario_tareas/listado', 'fa-solid fa-calendar-days', 'Calendario', 'de tareas') : '',
                 ]);
                 echo topbarGrupo('Flota', [
                     comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado&amp;vista=vencimientos', 'fa-solid fa-bell', 'Vencimientos', 'de la flota', $badgeVencimientos) : '',
@@ -224,6 +225,7 @@ $badgeSolicitudes = $solicitudes > 0
                 echo topbarGrupo('Mantenimiento', [
                     comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado', 'fa-solid fa-screwdriver-wrench', 'Mantenimientos') : '',
                     comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado&amp;vista=vencimientos', 'fa-solid fa-bell', 'Vencimientos', '&nbsp;', $badgeVencimientos) : '',
+                    comprobarPermiso('ver_submenu_flota_calendario-de-flota') ? topbarBoton('inicio.php?page=calendario_flota/listado', 'fa-solid fa-calendar-check', 'Calendario', 'de la flota') : '',
                 ]);
                 echo topbarGrupo('Configuración', [
                     comprobarPermiso('ver_submenu_flota_tipos-de-vehiculo') ? topbarBoton('inicio.php?page=tipos_vehiculo/listado', 'fa-solid fa-tags', 'Tipos de', 'vehículo') : '',

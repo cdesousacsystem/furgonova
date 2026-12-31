@@ -18,8 +18,9 @@ Scripts para crear la BD desde cero. Se ejecutan **en este orden**:
 | `11_presupuestos_alquiler.sql` | Fase 5d: `presupuestos_alquiler` y sus líneas (alquiler, extras y líneas libres con descuento e IVA), `reservas_cargos` (otros cargos de la reserva) con `reservas.total_cargos`, y el permiso del submenú Presupuestos. |
 | `12_presupuestos_sin_cliente.sql` | Presupuestos sin cliente: `presupuestos_alquiler.codigo_cliente` admite NULL y se añaden los datos de contacto (`contacto_nombre`, `contacto_telefono`, `contacto_email`). |
 | `13_presupuestos_envio_email.sql` | Envío del presupuesto en PDF por email: `presupuestos_alquiler.fecha_envio` y `email_envio` (último envío). |
+| `14_calendarios.sql` | Permisos del Calendario de tareas (Inicio) y del Calendario de la flota (Flota). |
 
-Las fases siguientes añadirán sus scripts con números correlativos (`14_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
+Las fases siguientes añadirán sus scripts con números correlativos (`15_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
 
 ## Instalación
 
