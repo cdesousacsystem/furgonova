@@ -60,6 +60,20 @@ function topbarGrupo($titulo, array $botones)
         . '</div>';
 }
 
+/**
+ * Pestañas que no se muestran en el menú aunque el rol tenga el permiso. Sus módulos siguen
+ * existiendo (otras partes de la aplicación los usan: usuarios y roles, datos de empresa,
+ * IVA, formas de pago, motivos de cancelación, proveedores como taller). Para volver a
+ * mostrar una, quitarla de esta lista.
+ */
+const TOPBAR_PESTANAS_OCULTAS = ['proveedores', 'entorno', 'personal'];
+
+/** ¿Se pinta la pestaña (y su panel)? No está oculta y el rol tiene el permiso. */
+function topbarPestanaVisible(string $id, string $permiso): bool
+{
+    return !in_array($id, TOPBAR_PESTANAS_OCULTAS, true) && comprobarPermiso($permiso);
+}
+
 /** Pestaña del menú superior. */
 function topbarPestana($id, $icono, $texto, $extra = '')
 {
@@ -143,13 +157,13 @@ $badgeSolicitudes = $solicitudes > 0
                 if (comprobarPermiso('ver_reservas')) {
                     echo topbarPestana('reservas', 'fa-solid fa-calendar-days', 'Reservas', $badgeReservas);
                 }
-                if (comprobarPermiso('ver_proveedores')) {
+                if (topbarPestanaVisible('proveedores', 'ver_proveedores')) {
                     echo topbarPestana('proveedores', 'fa-solid fa-truck', 'Proveedores');
                 }
-                if (comprobarPermiso('ver_entorno')) {
+                if (topbarPestanaVisible('entorno', 'ver_entorno')) {
                     echo topbarPestana('entorno', 'fa-solid fa-gear', 'Entorno');
                 }
-                if (comprobarPermiso('ver_personal')) {
+                if (topbarPestanaVisible('personal', 'ver_personal')) {
                     echo topbarPestana('personal', 'fa-solid fa-users', 'Personal');
                 }
                 ?>
@@ -236,7 +250,7 @@ $badgeSolicitudes = $solicitudes > 0
         </div>
     <?php endif; ?>
 
-    <?php if (comprobarPermiso('ver_proveedores')): ?>
+    <?php if (topbarPestanaVisible('proveedores', 'ver_proveedores')): ?>
         <div class="tab-pane" id="tab-proveedores" role="tabpanel" aria-labelledby="tab-proveedores-link" tabindex="0">
             <div class="d-flex align-items-end p-2">
                 <?php
@@ -251,7 +265,7 @@ $badgeSolicitudes = $solicitudes > 0
         </div>
     <?php endif; ?>
 
-    <?php if (comprobarPermiso('ver_entorno')): ?>
+    <?php if (topbarPestanaVisible('entorno', 'ver_entorno')): ?>
         <div class="tab-pane" id="tab-entorno" role="tabpanel" aria-labelledby="tab-entorno-link" tabindex="0">
             <div class="d-flex align-items-end p-2">
                 <?php
@@ -274,7 +288,7 @@ $badgeSolicitudes = $solicitudes > 0
         </div>
     <?php endif; ?>
 
-    <?php if (comprobarPermiso('ver_personal')): ?>
+    <?php if (topbarPestanaVisible('personal', 'ver_personal')): ?>
         <div class="tab-pane" id="tab-personal" role="tabpanel" aria-labelledby="tab-personal-link" tabindex="0">
             <div class="d-flex align-items-end p-2">
                 <?php

@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <!-- favicon: el antiguo de C-System (el mismo que la pantalla de acceso) -->
+    <!-- favicon: el logo antiguo de C-System -->
     <link rel="icon" href="img/nuevo_logo_software.png" type="image/png">
     <meta name="theme-color" content="#0b3d91">
     <meta name="application-name" content="<?php echo htmlspecialchars(APP_NOMBRE); ?>">
