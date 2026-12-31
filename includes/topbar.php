@@ -47,6 +47,21 @@ function topbarBoton($url, $icono, $linea1, $linea2 = '&nbsp;', $badge = '')
         . '</a>';
 }
 
+/**
+ * Botón con el mismo aspecto que topbarBoton() para un módulo que aún no existe: al pulsarlo
+ * solo avisa de que está en desarrollo. Cuando el módulo exista, se cambia por topbarBoton().
+ */
+function topbarBotonProximamente($icono, $linea1, $linea2 = '&nbsp;')
+{
+    $nombre = trim(strip_tags(str_replace('&nbsp;', ' ', $linea1 . ' ' . $linea2)));
+    $aviso = htmlspecialchars(json_encode($nombre, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+    return '<a href="#" class="btn btn-light text-center d-flex flex-column align-items-center px-2 py-1 position-relative" title="Próximamente"'
+        . ' onclick="Swal.fire({title: ' . $aviso . ', text: \'Este apartado está en desarrollo.\', icon: \'info\', confirmButtonText: \'Cerrar\'}); return false;">'
+        . '<i class="' . $icono . ' fa-2x text-warning mb-1"></i>'
+        . '<small class="text-dark">' . $linea1 . '<br>' . $linea2 . '</small>'
+        . '</a>';
+}
+
 /** Grupo de botones con su rótulo inferior. Solo se pinta si tiene algún botón. */
 function topbarGrupo($titulo, array $botones)
 {
@@ -205,8 +220,11 @@ $badgeSolicitudes = $solicitudes > 0
                 <?php
                 echo topbarGrupo('Clientes', [
                     comprobarPermiso('ver_submenu_clientes_listado-de-clientes') ? topbarBoton('inicio.php?page=clientes/listado', 'fa-solid fa-users', 'Listado de', 'Clientes') : '',
+                    comprobarPermiso('ver_submenu_reservas_presupuestos') ? topbarBoton('inicio.php?page=presupuestos/listado', 'fa-solid fa-file-signature', 'Presupuestos') : '',
+                    topbarBotonProximamente('fa-solid fa-truck-ramp-box', 'Albaranes'), // pendiente de desarrollar (documentos en ALBARANES del cliente)
+                    topbarBotonProximamente('fa-solid fa-file-invoice-dollar', 'Facturas'), // pendiente de desarrollar (fase 5)
                 ]);
-                // Fase 5: grupo Facturación (presupuestos, cobros, deudas, facturas y rectificativas).
+                // Fase 5: grupo Facturación (cobros, deudas, facturas y rectificativas).
                 ?>
             </div>
         </div>
@@ -218,11 +236,11 @@ $badgeSolicitudes = $solicitudes > 0
                 <?php
                 echo topbarGrupo('Vehículos', [
                     comprobarPermiso('ver_submenu_flota_vehiculos') ? topbarBoton('inicio.php?page=vehiculos/listado', 'fa-solid fa-van-shuttle', 'Vehículos', 'de la flota') : '',
+                    comprobarPermiso('ver_submenu_flota_calendario-de-flota') ? topbarBoton('inicio.php?page=calendario_flota/listado', 'fa-solid fa-calendar-check', 'Calendario', 'de la flota') : '',
                 ]);
                 echo topbarGrupo('Mantenimiento', [
                     comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado', 'fa-solid fa-screwdriver-wrench', 'Mantenimientos') : '',
                     comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado&amp;vista=vencimientos', 'fa-solid fa-bell', 'Vencimientos', '&nbsp;', $badgeVencimientos) : '',
-                    comprobarPermiso('ver_submenu_flota_calendario-de-flota') ? topbarBoton('inicio.php?page=calendario_flota/listado', 'fa-solid fa-calendar-check', 'Calendario', 'de la flota') : '',
                 ]);
                 echo topbarGrupo('Configuración', [
                     comprobarPermiso('ver_submenu_flota_tipos-de-vehiculo') ? topbarBoton('inicio.php?page=tipos_vehiculo/listado', 'fa-solid fa-tags', 'Tipos de', 'vehículo') : '',
@@ -239,7 +257,6 @@ $badgeSolicitudes = $solicitudes > 0
                 <?php
                 echo topbarGrupo('Reservas', [
                     comprobarPermiso('ver_submenu_reservas_cronograma') ? topbarBoton('inicio.php?page=reservas/cronograma', 'fa-solid fa-chart-gantt', 'Cronograma') : '',
-                    comprobarPermiso('ver_submenu_reservas_presupuestos') ? topbarBoton('inicio.php?page=presupuestos/listado', 'fa-solid fa-file-signature', 'Presupuestos') : '',
                     comprobarPermiso('ver_submenu_reservas_listado') ? topbarBoton('inicio.php?page=reservas/listado', 'fa-solid fa-list', 'Listado de', 'reservas', $badgeReservas) : '',
                 ]);
                 echo topbarGrupo('Configuración', [
