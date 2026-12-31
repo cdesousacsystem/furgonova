@@ -107,8 +107,9 @@ if (comprobarPermiso('ver_submenu_flota_mantenimientos')) {
     require_once __DIR__ . '/mantenimientos.php';
     $vencimientosFlota = contarVencimientosPendientes($conexion);
 }
+// En lugar de un número, una línea roja fina en el lado derecho (en la pestaña Flota y en el botón Vencimientos).
 $badgeVencimientos = $vencimientosFlota > 0
-    ? '<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" title="Vencimientos sin programar">' . $vencimientosFlota . '</span>'
+    ? '<span class="topbar-aviso-lateral" title="' . $vencimientosFlota . ' ' . ($vencimientosFlota === 1 ? 'vencimiento' : 'vencimientos') . ' sin programar"></span>'
     : '';
 // Reservas con retraso: vehículo sin devolver o recogida pasada sin entregar
 $reservasRetraso = 0;
@@ -130,6 +131,22 @@ $badgeSolicitudes = $solicitudes > 0
     : '';
 ?>
 <style>
+    /* Aviso discreto: línea roja vertical pegada al lado derecho de la pestaña o del botón. */
+    .topbar-aviso-lateral {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        right: 0;
+        width: 3px;
+        border-radius: 2px;
+        background: #dc3545;
+    }
+
+    /* En las pestañas, algo separada del borde, más cerca del texto. */
+    .nav-link .topbar-aviso-lateral {
+        right: 6px;
+    }
+
     .topbar-tareas-badge {
         min-width: 18px;
         height: 18px;
