@@ -29,7 +29,9 @@ $(function () {
         locale: 'es',
         firstDay: 1,
         height: 'auto',
-        initialView: 'dayGridMonth',
+        initialView: 'timeGridWeek',
+        slotMinTime: '09:00:00',   // franja visible en Semana: de 9:00 a 20:00
+        slotMaxTime: '20:00:00',
         headerToolbar: {left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth'},
         buttonText: {today: 'Hoy', month: 'Mes', week: 'Semana', list: 'Lista'},
         navLinks: true,
