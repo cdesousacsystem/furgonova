@@ -27,31 +27,8 @@ function filtrosFlota() {
     return filtros;
 }
 
-/** La casilla de cada tipo marca o desmarca sus vehículos, y refleja si están todos, algunos o ninguno. */
-function actualizarTiposFlota() {
-    $('.filtro-tipo-flota').each(function () {
-        var hijos = $('.filtro-vehiculo-flota[data-tipo="' + $(this).data('tipo') + '"]');
-        var marcados = hijos.filter(':checked').length;
-        $(this).prop({checked: marcados === hijos.length, indeterminate: marcados > 0 && marcados < hijos.length});
-    });
-}
-
-function marcarVehiculosFlota(marcado) {
-    $('.filtro-vehiculo-flota').prop('checked', marcado);
-    actualizarTiposFlota();
-    refrescarCalendarioFlota();
-}
-
 $(function () {
-    $('.filtro-tipo-flota').on('change', function () {
-        $('.filtro-vehiculo-flota[data-tipo="' + $(this).data('tipo') + '"]').prop('checked', this.checked);
-        actualizarTiposFlota();
-        refrescarCalendarioFlota();
-    });
-    $('.filtro-vehiculo-flota').on('change', function () {
-        actualizarTiposFlota();
-        refrescarCalendarioFlota();
-    });
+    FiltrosCalendario.iniciar('#lateral_flota', refrescarCalendarioFlota);
 
     miniCalendarioFlota = new MiniCalendario('#mini_calendario_flota', {
         alElegir: fecha => calendarioFlota && calendarioFlota.gotoDate(fecha),
@@ -98,7 +75,6 @@ $(function () {
         dateClick: info => nuevoMantenimientoCalendario({fecha_inicio: info.dateStr.substring(0, 10)})
     });
     calendarioFlota.render();
-    $('.filtro-capa-flota').on('change', refrescarCalendarioFlota);
 });
 
 function abrirEventoFlota(evento) {

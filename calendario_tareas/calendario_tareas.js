@@ -31,11 +31,6 @@ function filtrosTareas() {
     return filtros;
 }
 
-function marcarFiltrosTareas(selector, marcado) {
-    $(selector).prop('checked', marcado);
-    refrescarCalendarioTareas();
-}
-
 function refrescarCalendarioTareas() {
     if (calendarioTareas) {
         calendarioTareas.refetchEvents();
@@ -101,7 +96,7 @@ $(function () {
         eventResize: moverTareaCalendario
     });
     calendarioTareas.render();
-    $('.filtro-responsable-tarea, .filtro-estado-tarea').on('change', refrescarCalendarioTareas);
+    FiltrosCalendario.iniciar('#lateral_tareas', refrescarCalendarioTareas);
 });
 
 /** La ventana de tareas llama a esto al guardar. */

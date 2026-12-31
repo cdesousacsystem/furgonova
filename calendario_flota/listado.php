@@ -1,7 +1,7 @@
 <?php
 // Calendario de la flota (Flota): mantenimientos programados y en curso, ITV y seguro,
 // revisiones periódicas por hacer y entregas/devoluciones de las reservas.
-// A la izquierda, el mini calendario del mes y los filtros (vehículos por tipo y qué mostrar).
+// A la izquierda, el mini calendario del mes y los filtros desplegables (vehículos por tipo y qué mostrar).
 // Al pulsar un mantenimiento o una reserva se abre su modal; al pulsar un vencimiento,
 // una revisión o un día, se programa un mantenimiento.
 $puedeMantenimientos = comprobarPermiso('ver_submenu_flota_mantenimientos');
@@ -33,58 +33,72 @@ foreach ($conex->query(
             <div class="card-header">Calendario</div>
             <div class="card-body" id="mini_calendario_flota"></div>
         </div>
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                Vehículos
-                <a href="#" class="small fw-normal" onclick="marcarVehiculosFlota(true); return false;">todos</a>
-            </div>
-            <div class="card-body">
-                <?php if (!$tiposFlota): ?>
-                    <div class="text-muted">No hay vehículos.</div>
-                <?php endif; ?>
-                <ul class="filtro-arbol filtro-lista-larga">
-                    <?php foreach ($tiposFlota as $idTipo => $tipo): ?>
-                        <li>
-                            <div class="form-check">
-                                <input class="form-check-input filtro-tipo-flota" type="checkbox" id="filtro_tipo_flota_<?= $idTipo ?>" data-tipo="<?= $idTipo ?>" checked>
-                                <label class="form-check-label fw-semibold" for="filtro_tipo_flota_<?= $idTipo ?>">
-                                    <?= $h($tipo['nombre']) ?> <span class="contador">(<?= count($tipo['vehiculos']) ?>)</span>
-                                </label>
-                            </div>
-                            <ul>
-                                <?php foreach ($tipo['vehiculos'] as $v): ?>
-                                    <li class="form-check">
-                                        <input class="form-check-input filtro-vehiculo-flota" type="checkbox" id="filtro_vehiculo_flota_<?= (int)$v['id_vehiculo'] ?>"
-                                               value="<?= (int)$v['id_vehiculo'] ?>" data-tipo="<?= $idTipo ?>" checked>
-                                        <label class="form-check-label" for="filtro_vehiculo_flota_<?= (int)$v['id_vehiculo'] ?>" title="<?= $h(trim($v['marca'] . ' ' . $v['modelo'])) ?>">
-                                            <span class="font-monospace"><?= $h($v['matricula']) ?></span>
-                                            <span class="text-muted"><?= $h(trim($v['marca'] . ' ' . $v['modelo'])) ?></span>
-                                        </label>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
+        <div class="card filtro-desplegable">
+            <button type="button" class="filtro-desplegable-cabecera collapsed" data-bs-toggle="collapse" data-bs-target="#filtros_vehiculos_flota" aria-expanded="false">
+                <i class="fa-solid fa-chevron-right flecha"></i>Vehículos<span class="filtro-resumen"></span>
+            </button>
+            <div class="collapse" id="filtros_vehiculos_flota">
+                <div class="card-body">
+                    <?php if (!$tiposFlota): ?>
+                        <div class="text-muted">No hay vehículos.</div>
+                    <?php else: ?>
+                        <div class="form-check filtro-todos">
+                            <input class="form-check-input filtro-marcar-todos" type="checkbox" id="filtro_vehiculos_todos" checked>
+                            <label class="form-check-label" for="filtro_vehiculos_todos">Todos</label>
+                        </div>
+                    <?php endif; ?>
+                    <ul class="filtro-arbol filtro-lista-larga">
+                        <?php foreach ($tiposFlota as $idTipo => $tipo): ?>
+                            <li>
+                                <div class="form-check">
+                                    <input class="form-check-input filtro-grupo" type="checkbox" id="filtro_tipo_flota_<?= $idTipo ?>" data-tipo="<?= $idTipo ?>" checked>
+                                    <label class="form-check-label fw-semibold" for="filtro_tipo_flota_<?= $idTipo ?>">
+                                        <?= $h($tipo['nombre']) ?> <span class="contador">(<?= count($tipo['vehiculos']) ?>)</span>
+                                    </label>
+                                </div>
+                                <ul>
+                                    <?php foreach ($tipo['vehiculos'] as $v): ?>
+                                        <li class="form-check">
+                                            <input class="form-check-input filtro-item filtro-vehiculo-flota" type="checkbox" id="filtro_vehiculo_flota_<?= (int)$v['id_vehiculo'] ?>"
+                                                   value="<?= (int)$v['id_vehiculo'] ?>" data-tipo="<?= $idTipo ?>" checked>
+                                            <label class="form-check-label" for="filtro_vehiculo_flota_<?= (int)$v['id_vehiculo'] ?>" title="<?= $h(trim($v['marca'] . ' ' . $v['modelo'])) ?>">
+                                                <span class="font-monospace"><?= $h($v['matricula']) ?></span>
+                                                <span class="text-muted"><?= $h(trim($v['marca'] . ' ' . $v['modelo'])) ?></span>
+                                            </label>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
             </div>
         </div>
-        <div class="card">
-            <div class="card-header">Mostrar</div>
-            <div class="card-body">
-                <ul class="filtro-arbol">
-                    <?php foreach ($capas as $clave => [$texto, $colores]): ?>
-                        <li class="form-check">
-                            <input class="form-check-input filtro-capa-flota" type="checkbox" id="capa_flota_<?= $clave ?>" value="<?= $clave ?>" checked>
-                            <label class="form-check-label" for="capa_flota_<?= $clave ?>"><?= $texto ?></label>
-                            <div class="ms-1">
-                                <?php foreach ($colores as [$color, $leyenda]): ?>
-                                    <span class="d-inline-block rounded" style="width: 10px; height: 10px; background: <?= $color ?>; vertical-align: middle;"></span>
-                                    <span class="text-muted me-1" style="font-size: .72rem;"><?= $leyenda ?></span>
-                                <?php endforeach; ?>
-                            </div>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
+        <div class="card filtro-desplegable">
+            <button type="button" class="filtro-desplegable-cabecera collapsed" data-bs-toggle="collapse" data-bs-target="#filtros_capas_flota" aria-expanded="false">
+                <i class="fa-solid fa-chevron-right flecha"></i>Mostrar<span class="filtro-resumen"></span>
+            </button>
+            <div class="collapse" id="filtros_capas_flota">
+                <div class="card-body">
+                    <div class="form-check filtro-todos">
+                        <input class="form-check-input filtro-marcar-todos" type="checkbox" id="filtro_capas_todas" checked>
+                        <label class="form-check-label" for="filtro_capas_todas">Todo</label>
+                    </div>
+                    <ul class="filtro-arbol">
+                        <?php foreach ($capas as $clave => [$texto, $colores]): ?>
+                            <li class="form-check">
+                                <input class="form-check-input filtro-item filtro-capa-flota" type="checkbox" id="capa_flota_<?= $clave ?>" value="<?= $clave ?>" checked>
+                                <label class="form-check-label" for="capa_flota_<?= $clave ?>"><?= $texto ?></label>
+                                <div class="ms-1">
+                                    <?php foreach ($colores as [$color, $leyenda]): ?>
+                                        <span class="d-inline-block rounded" style="width: 10px; height: 10px; background: <?= $color ?>; vertical-align: middle;"></span>
+                                        <span class="text-muted me-1" style="font-size: .72rem;"><?= $leyenda ?></span>
+                                    <?php endforeach; ?>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
             </div>
         </div>
     </aside>
@@ -117,4 +131,5 @@ if ($puedeReservas) {
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
 <script src="assets/js/mini_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/mini_calendario.js') ?>"></script>
+<script src="assets/js/filtros_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/filtros_calendario.js') ?>"></script>
 <script src="calendario_flota/calendario_flota.js?v=<?= filemtime(__DIR__ . '/calendario_flota.js') ?>"></script>

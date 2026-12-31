@@ -1,6 +1,6 @@
 <?php
 // Calendario de tareas (Inicio): las tareas de tareas/ en un calendario, por responsable y estado.
-// A la izquierda, el mini calendario del mes y los filtros (responsables y estados).
+// A la izquierda, el mini calendario del mes y los filtros desplegables (responsables y estados).
 // Al pulsar una tarea se abre en su ventana (tareas/listado.php); al pulsar un hueco, una tarea nueva.
 // Se pueden arrastrar y alargar para cambiar sus fechas.
 $usuariosTareas = $conex->query("SELECT id_usuario, nombre, color FROM usuarios WHERE activo = 's' AND (baja IS NULL OR baja = '' OR baja = 'n') ORDER BY nombre")
@@ -15,44 +15,57 @@ $estadosTarea = ['abierto' => ['Abiertas', '#0d6efd', true], 'cerrado' => ['Cerr
             <div class="card-header">Calendario</div>
             <div class="card-body" id="mini_calendario_tareas"></div>
         </div>
-        <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                Responsables
-                <a href="#" class="small fw-normal" onclick="marcarFiltrosTareas('.filtro-responsable-tarea', true); return false;">todos</a>
-            </div>
-            <div class="card-body">
-                <ul class="filtro-arbol filtro-lista-larga">
-                    <?php foreach ($usuariosTareas as $u): ?>
+        <div class="card filtro-desplegable">
+            <button type="button" class="filtro-desplegable-cabecera collapsed" data-bs-toggle="collapse" data-bs-target="#filtros_responsables_tareas" aria-expanded="false">
+                <i class="fa-solid fa-chevron-right flecha"></i>Responsables<span class="filtro-resumen"></span>
+            </button>
+            <div class="collapse" id="filtros_responsables_tareas">
+                <div class="card-body">
+                    <div class="form-check filtro-todos">
+                        <input class="form-check-input filtro-marcar-todos" type="checkbox" id="filtro_resp_todos" checked>
+                        <label class="form-check-label" for="filtro_resp_todos">Todos</label>
+                    </div>
+                    <ul class="filtro-arbol filtro-lista-larga">
+                        <?php foreach ($usuariosTareas as $u): ?>
+                            <li class="form-check">
+                                <input class="form-check-input filtro-item filtro-responsable-tarea" type="checkbox" id="filtro_resp_<?= (int)$u['id_usuario'] ?>" value="<?= (int)$u['id_usuario'] ?>" checked>
+                                <label class="form-check-label" for="filtro_resp_<?= (int)$u['id_usuario'] ?>">
+                                    <span class="punto" style="background: <?= $h($u['color'] ?: '#adb5bd') ?>;"></span><?= $h($u['nombre']) ?>
+                                </label>
+                            </li>
+                        <?php endforeach; ?>
                         <li class="form-check">
-                            <input class="form-check-input filtro-responsable-tarea" type="checkbox" id="filtro_resp_<?= (int)$u['id_usuario'] ?>" value="<?= (int)$u['id_usuario'] ?>" checked>
-                            <label class="form-check-label" for="filtro_resp_<?= (int)$u['id_usuario'] ?>">
-                                <span class="punto" style="background: <?= $h($u['color'] ?: '#adb5bd') ?>;"></span><?= $h($u['nombre']) ?>
-                            </label>
+                            <input class="form-check-input filtro-item filtro-responsable-tarea" type="checkbox" id="filtro_resp_0" value="0" checked>
+                            <label class="form-check-label text-muted" for="filtro_resp_0"><span class="punto" style="background: #dee2e6;"></span>Sin asignar</label>
                         </li>
-                    <?php endforeach; ?>
-                    <li class="form-check">
-                        <input class="form-check-input filtro-responsable-tarea" type="checkbox" id="filtro_resp_0" value="0" checked>
-                        <label class="form-check-label text-muted" for="filtro_resp_0"><span class="punto" style="background: #dee2e6;"></span>Sin asignar</label>
-                    </li>
-                </ul>
+                    </ul>
+                </div>
             </div>
         </div>
-        <div class="card">
-            <div class="card-header">Estado</div>
-            <div class="card-body">
-                <ul class="filtro-arbol">
-                    <?php foreach ($estadosTarea as $estado => [$texto, $color, $marcado]): ?>
-                        <li class="form-check">
-                            <input class="form-check-input filtro-estado-tarea" type="checkbox" id="filtro_tarea_<?= $estado ?>" value="<?= $estado ?>" <?= $marcado ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="filtro_tarea_<?= $estado ?>">
-                                <span class="d-inline-block rounded me-1" style="width: 11px; height: 11px; background: <?= $color ?>; vertical-align: middle;"></span><?= $texto ?>
-                            </label>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-                <div class="text-muted mt-2" style="font-size: .75rem;"><i class="fa-solid fa-circle-info"></i> Arrastre una tarea para cambiarle la fecha.</div>
+        <div class="card filtro-desplegable">
+            <button type="button" class="filtro-desplegable-cabecera collapsed" data-bs-toggle="collapse" data-bs-target="#filtros_estados_tareas" aria-expanded="false">
+                <i class="fa-solid fa-chevron-right flecha"></i>Estado<span class="filtro-resumen"></span>
+            </button>
+            <div class="collapse" id="filtros_estados_tareas">
+                <div class="card-body">
+                    <div class="form-check filtro-todos">
+                        <input class="form-check-input filtro-marcar-todos" type="checkbox" id="filtro_estado_todos">
+                        <label class="form-check-label" for="filtro_estado_todos">Todos</label>
+                    </div>
+                    <ul class="filtro-arbol">
+                        <?php foreach ($estadosTarea as $estado => [$texto, $color, $marcado]): ?>
+                            <li class="form-check">
+                                <input class="form-check-input filtro-item filtro-estado-tarea" type="checkbox" id="filtro_tarea_<?= $estado ?>" value="<?= $estado ?>" <?= $marcado ? 'checked' : '' ?>>
+                                <label class="form-check-label" for="filtro_tarea_<?= $estado ?>">
+                                    <span class="d-inline-block rounded me-1" style="width: 11px; height: 11px; background: <?= $color ?>; vertical-align: middle;"></span><?= $texto ?>
+                                </label>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
             </div>
         </div>
+        <div class="text-muted px-1" style="font-size: .75rem;"><i class="fa-solid fa-circle-info"></i> Arrastre una tarea para cambiarle la fecha.</div>
     </aside>
 
     <div class="calendario-principal card">
@@ -76,4 +89,5 @@ $estadosTarea = ['abierto' => ['Abiertas', '#0d6efd', true], 'cerrado' => ['Cerr
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
 <script src="assets/js/mini_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/mini_calendario.js') ?>"></script>
+<script src="assets/js/filtros_calendario.js?v=<?= filemtime(__DIR__ . '/../assets/js/filtros_calendario.js') ?>"></script>
 <script src="calendario_tareas/calendario_tareas.js?v=<?= filemtime(__DIR__ . '/calendario_tareas.js') ?>"></script>
