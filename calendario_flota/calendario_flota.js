@@ -5,18 +5,59 @@
  * No se arrastra nada: las reservas se mueven en el Cronograma.
  */
 var calendarioFlota = null;
+var miniCalendarioFlota = null;
 
 function refrescarCalendarioFlota() {
     if (calendarioFlota) {
         calendarioFlota.refetchEvents();
     }
+    if (miniCalendarioFlota) {
+        miniCalendarioFlota.recargarMarcados();
+    }
+}
+
+/** Filtros de la barra lateral. Con todos los vehículos marcados no se envía la lista. */
+function filtrosFlota() {
+    var vehiculos = $('.filtro-vehiculo-flota');
+    var marcados = vehiculos.filter(':checked');
+    var filtros = {tipos: $('.filtro-capa-flota:checked').map((i, e) => e.value).get().join(',') || 'ninguno'};
+    if (marcados.length < vehiculos.length) {
+        filtros.vehiculos = marcados.map((i, e) => e.value).get().join(',');
+    }
+    return filtros;
+}
+
+/** La casilla de cada tipo marca o desmarca sus vehículos, y refleja si están todos, algunos o ninguno. */
+function actualizarTiposFlota() {
+    $('.filtro-tipo-flota').each(function () {
+        var hijos = $('.filtro-vehiculo-flota[data-tipo="' + $(this).data('tipo') + '"]');
+        var marcados = hijos.filter(':checked').length;
+        $(this).prop({checked: marcados === hijos.length, indeterminate: marcados > 0 && marcados < hijos.length});
+    });
+}
+
+function marcarVehiculosFlota(marcado) {
+    $('.filtro-vehiculo-flota').prop('checked', marcado);
+    actualizarTiposFlota();
+    refrescarCalendarioFlota();
 }
 
 $(function () {
-    $('#filtro_vehiculo_flota').select2({
-        theme: 'bootstrap-5', width: '100%', placeholder: 'Todos los vehículos', allowClear: true,
-        ajax: {url: 'vehiculos/acciones/select2_vehiculos.php', dataType: 'json', delay: 250, data: p => ({q: p.term || ''}), processResults: d => ({results: d})}
-    }).on('change', refrescarCalendarioFlota);
+    $('.filtro-tipo-flota').on('change', function () {
+        $('.filtro-vehiculo-flota[data-tipo="' + $(this).data('tipo') + '"]').prop('checked', this.checked);
+        actualizarTiposFlota();
+        refrescarCalendarioFlota();
+    });
+    $('.filtro-vehiculo-flota').on('change', function () {
+        actualizarTiposFlota();
+        refrescarCalendarioFlota();
+    });
+
+    miniCalendarioFlota = new MiniCalendario('#mini_calendario_flota', {
+        alElegir: fecha => calendarioFlota && calendarioFlota.gotoDate(fecha),
+        diasMarcados: (desde, hasta) => $.getJSON('calendario_flota/acciones/eventos_flota.php', $.extend({start: desde, end: hasta}, filtrosFlota()))
+            .then(MiniCalendario.diasDeEventos)
+    });
 
     if (typeof MANTENIMIENTO_CONFIG !== 'undefined') {
         MANTENIMIENTO_CONFIG.alGuardar = refrescarCalendarioFlota;
@@ -32,6 +73,9 @@ $(function () {
         initialView: 'timeGridWeek',
         slotMinTime: '09:00:00',   // franja visible en Semana: de 9:00 a 20:00
         slotMaxTime: '20:00:00',
+        slotDuration: '00:15:00',  // franjas de 15 minutos, cada una con su hora (09:00, 09:15...)
+        slotLabelInterval: '00:15:00',
+        slotLabelFormat: {hour: '2-digit', minute: '2-digit', hour12: false},
         headerToolbar: {left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth'},
         buttonText: {today: 'Hoy', month: 'Mes', week: 'Semana', list: 'Lista'},
         navLinks: true,
@@ -40,12 +84,10 @@ $(function () {
         eventTimeFormat: {hour: '2-digit', minute: '2-digit', hour12: false},
         eventSources: [{
             url: 'calendario_flota/acciones/eventos_flota.php',
-            extraParams: () => ({
-                id_vehiculo: $('#filtro_vehiculo_flota').val() || 0,
-                tipos: $('.filtro-capa-flota:checked').map((i, e) => e.value).get().join(',') || 'ninguno'
-            }),
+            extraParams: filtrosFlota,
             failure: () => Swal.fire({title: 'No se pudo cargar el calendario de la flota.', icon: 'error', confirmButtonText: 'Cerrar'})
         }],
+        datesSet: info => miniCalendarioFlota && miniCalendarioFlota.verRango(info.start, info.end),
         eventDidMount: function (info) {
             info.el.title = info.event.title + (info.event.extendedProps.detalle ? '\n' + info.event.extendedProps.detalle : '');
         },
@@ -104,8 +146,10 @@ function nuevoMantenimientoCalendario(opciones) {
         return;
     }
     opciones = opciones || {};
-    if (!opciones.id_vehiculo && $('#filtro_vehiculo_flota').val()) {
-        opciones.id_vehiculo = $('#filtro_vehiculo_flota').val();
+    // Si en el filtro solo hay un vehículo marcado, el mantenimiento es de ese.
+    var marcados = $('.filtro-vehiculo-flota:checked');
+    if (!opciones.id_vehiculo && marcados.length === 1) {
+        opciones.id_vehiculo = marcados.val();
     }
     modalNuevoMantenimiento(opciones);
 }

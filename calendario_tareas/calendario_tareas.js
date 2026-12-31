@@ -5,6 +5,7 @@
  * guardar llama a window.opener.refrescarTabla(): aquí eso recarga el calendario.
  */
 var calendarioTareas = null;
+var miniCalendarioTareas = null;
 var OPCIONES_VENTANA_TAREA = 'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=1200,height=800';
 
 function textoTarea(valor) {
@@ -16,7 +17,41 @@ function inicialesTarea(nombre) {
     return String(nombre || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
 }
 
+/**
+ * Filtros de la barra lateral. Con todos los responsables marcados no se envía la lista, para
+ * que salgan también las tareas de usuarios dados de baja.
+ */
+function filtrosTareas() {
+    var responsables = $('.filtro-responsable-tarea');
+    var marcados = responsables.filter(':checked');
+    var filtros = {estados: $('.filtro-estado-tarea:checked').map((i, e) => e.value).get().join(',')};
+    if (marcados.length < responsables.length) {
+        filtros.responsables = marcados.map((i, e) => e.value).get().join(',');
+    }
+    return filtros;
+}
+
+function marcarFiltrosTareas(selector, marcado) {
+    $(selector).prop('checked', marcado);
+    refrescarCalendarioTareas();
+}
+
+function refrescarCalendarioTareas() {
+    if (calendarioTareas) {
+        calendarioTareas.refetchEvents();
+    }
+    if (miniCalendarioTareas) {
+        miniCalendarioTareas.recargarMarcados();
+    }
+}
+
 $(function () {
+    miniCalendarioTareas = new MiniCalendario('#mini_calendario_tareas', {
+        alElegir: fecha => calendarioTareas && calendarioTareas.gotoDate(fecha),
+        diasMarcados: (desde, hasta) => $.getJSON('calendario_tareas/acciones/eventos_tareas.php', $.extend({start: desde, end: hasta}, filtrosTareas()))
+            .then(MiniCalendario.diasDeEventos)
+    });
+
     calendarioTareas = new FullCalendar.Calendar(document.getElementById('calendario_tareas'), {
         locale: 'es',
         firstDay: 1,
@@ -24,6 +59,9 @@ $(function () {
         initialView: 'timeGridWeek',
         slotMinTime: '09:00:00',   // franja visible en Semana: de 9:00 a 20:00
         slotMaxTime: '20:00:00',
+        slotDuration: '00:15:00',  // franjas de 15 minutos, cada una con su hora (09:00, 09:15...)
+        slotLabelInterval: '00:15:00',
+        slotLabelFormat: {hour: '2-digit', minute: '2-digit', hour12: false},
         headerToolbar: {left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth'},
         buttonText: {today: 'Hoy', month: 'Mes', week: 'Semana', list: 'Lista'},
         navLinks: true,
@@ -31,10 +69,7 @@ $(function () {
         editable: true,
         eventSources: [{
             url: 'calendario_tareas/acciones/eventos_tareas.php',
-            extraParams: () => ({
-                responsable: $('#filtro_responsable_tareas').val(),
-                estados: $('.filtro-estado-tarea:checked').map((i, e) => e.value).get().join(',')
-            }),
+            extraParams: filtrosTareas,
             failure: () => Swal.fire({title: 'No se pudieron cargar las tareas.', icon: 'error', confirmButtonText: 'Cerrar'})
         }],
         eventContent: function (arg) {
@@ -47,8 +82,12 @@ $(function () {
                     textoTarea(arg.event.title) + '</div>'
             };
         },
+        datesSet: info => miniCalendarioTareas && miniCalendarioTareas.verRango(info.start, info.end),
         eventDidMount: function (info) {
             var p = info.event.extendedProps;
+            if (p.color_responsable) {
+                info.el.style.borderLeft = '4px solid ' + p.color_responsable; // el color del responsable
+            }
             info.el.title = info.event.title +
                 '\nResponsable: ' + (p.nombre_responsable || 'sin asignar') +
                 '\nEstado: ' + p.estado + (p.telefono ? '\nTeléfono: ' + p.telefono : '') + (p.obs ? '\n' + p.obs : '');
@@ -62,15 +101,11 @@ $(function () {
         eventResize: moverTareaCalendario
     });
     calendarioTareas.render();
-    $('#filtro_responsable_tareas, .filtro-estado-tarea').on('change', () => calendarioTareas.refetchEvents());
+    $('.filtro-responsable-tarea, .filtro-estado-tarea').on('change', refrescarCalendarioTareas);
 });
 
 /** La ventana de tareas llama a esto al guardar. */
-window.refrescarTabla = function () {
-    if (calendarioTareas) {
-        calendarioTareas.refetchEvents();
-    }
-};
+window.refrescarTabla = refrescarCalendarioTareas;
 
 function abrirTareaCalendario(idTarea) {
     sessionStorage.setItem('id_tarea', idTarea);
@@ -110,6 +145,7 @@ function moverTareaCalendario(info) {
             Swal.fire({title: r.message, icon: 'error', confirmButtonText: 'Cerrar'});
             return;
         }
+        miniCalendarioTareas && miniCalendarioTareas.recargarMarcados();
         Swal.fire({title: 'Tarea movida', text: info.event.title + ': ' + formato(info.event.start), icon: 'success', timer: 1200, showConfirmButton: false});
     }).fail(function () {
         info.revert();

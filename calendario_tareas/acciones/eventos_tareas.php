@@ -6,12 +6,18 @@ requerirAlgunPermiso(['ver_submenu_inicio_calendario-de-tareas', 'ver_submenu_in
 header('Content-Type: application/json; charset=utf-8');
 
 // Tareas para FullCalendar entre ?start= y ?end= (fechas ISO; end no incluido).
-// Filtros: ?responsable= ('' todos, 0 sin asignar, id de usuario) y ?estados=abierto,cerrado,cancelada.
+// Filtros: ?responsables=1,2,0 (ids de usuario; 0 = sin asignar; sin el parámetro, todos) y ?estados=abierto,cerrado,cancelada.
 const COLORES_ESTADO_TAREA = ['abierto' => '#0d6efd', 'cerrado' => '#198754', 'cancelada' => '#6c757d'];
 
 $desde = fechaYmdONull(substr((string)($_GET['start'] ?? ''), 0, 10)) ?? date('Y-m-01');
 $hasta = fechaYmdONull(substr((string)($_GET['end'] ?? ''), 0, 10)) ?? date('Y-m-t');
-$responsable = (string)($_GET['responsable'] ?? '');
+$responsables = isset($_GET['responsables'])
+    ? array_values(array_unique(array_map('intval', array_filter(explode(',', (string)$_GET['responsables']), 'is_numeric'))))
+    : null;
+if ($responsables === []) {
+    echo json_encode([]); // ningún responsable marcado
+    exit;
+}
 $estados = array_values(array_intersect(array_keys(COLORES_ESTADO_TAREA), explode(',', (string)($_GET['estados'] ?? 'abierto,cerrado'))));
 if (!$estados) {
     echo json_encode([]);
@@ -22,16 +28,18 @@ if (!$estados) {
 $finReal = "IF(t.fecha_fin IS NULL OR t.fecha_fin < t.fecha_ini, t.fecha_ini, t.fecha_fin)";
 $marcas = implode(',', array_fill(0, count($estados), '?'));
 $sql = "SELECT t.id_tarea, t.nombre, t.fecha_ini, t.hora_ini, $finReal AS fecha_fin, t.hora_fin, t.estado, t.responsable,
-               t.telefono, t.obs, u.nombre AS nombre_responsable
+               t.telefono, t.obs, u.nombre AS nombre_responsable, u.color AS color_responsable
           FROM tareas t
      LEFT JOIN usuarios u ON u.id_usuario = t.responsable
          WHERE t.fecha_ini < ? AND $finReal >= ? AND t.estado IN ($marcas)";
 $tipos = 'ss' . str_repeat('s', count($estados));
 $valores = array_merge([$hasta, $desde], $estados);
-if ($responsable !== '') {
-    $sql .= ' AND t.responsable = ?';
-    $tipos .= 'i';
-    $valores[] = (int)$responsable;
+if ($responsables !== null) {
+    // Sin asignar: responsable 0 o un usuario que ya no existe.
+    $sql .= ' AND (t.responsable IN (' . implode(',', array_fill(0, count($responsables), '?')) . ')'
+        . (in_array(0, $responsables, true) ? ' OR u.id_usuario IS NULL' : '') . ')';
+    $tipos .= str_repeat('i', count($responsables));
+    $valores = array_merge($valores, $responsables);
 }
 $stmt = $conex->prepare($sql . ' ORDER BY t.fecha_ini, t.hora_ini');
 $stmt->bind_param($tipos, ...$valores);
@@ -54,6 +62,7 @@ foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $t) {
             'estado' => $t['estado'],
             'responsable' => (int)$t['responsable'],
             'nombre_responsable' => $t['nombre_responsable'] ?? '',
+            'color_responsable' => $t['color_responsable'] ?: '',
             'telefono' => $t['telefono'],
             'obs' => mb_substr(strip_tags((string)$t['obs']), 0, 200, 'UTF-8'),
         ],

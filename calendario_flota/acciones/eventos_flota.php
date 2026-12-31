@@ -8,7 +8,7 @@ requerirAlgunPermiso(['ver_submenu_flota_calendario-de-flota', 'ver_submenu_flot
 header('Content-Type: application/json; charset=utf-8');
 
 // Eventos del calendario de la flota para FullCalendar, entre ?start= y ?end= (end no incluido).
-// ?id_vehiculo=N: solo ese vehículo. ?tipos=mantenimientos,vencimientos,revisiones,reservas: qué mostrar.
+// ?id_vehiculo=N o ?vehiculos=1,2,3: solo esos vehículos (sin el parámetro, todos). ?tipos=mantenimientos,vencimientos,revisiones,reservas: qué mostrar.
 //   mantenimientos  programados y en curso (de fecha_inicio a fecha_fin)
 //   vencimientos    fecha de la ITV y del seguro de cada vehículo
 //   revisiones      próxima fecha del último mantenimiento periódico realizado de cada tipo (si no está ya programado)
@@ -25,7 +25,15 @@ $idVehiculo = (int)($_GET['id_vehiculo'] ?? 0);
 $tipos = array_flip(explode(',', (string)($_GET['tipos'] ?? 'mantenimientos,vencimientos,revisiones,reservas')));
 $verReservas = comprobarPermiso('ver_reservas') || comprobarPermiso('ver_submenu_reservas_cronograma');
 
-$filtroVehiculo = $idVehiculo > 0 ? ' AND v.id_vehiculo = ' . $idVehiculo : '';
+$idsVehiculos = isset($_GET['vehiculos'])
+    ? array_values(array_unique(array_map('intval', array_filter(explode(',', (string)$_GET['vehiculos']), 'is_numeric'))))
+    : ($idVehiculo > 0 ? [$idVehiculo] : null);
+if ($idsVehiculos === []) {
+    echo json_encode([]); // ningún vehículo marcado
+    exit;
+}
+// Enteros ya validados: van directamente en la consulta.
+$filtroVehiculo = $idsVehiculos !== null ? ' AND v.id_vehiculo IN (' . implode(',', $idsVehiculos) . ')' : '';
 $eventos = [];
 $nombreVehiculo = fn(array $f) => $f['matricula'] . ' · ' . trim($f['marca'] . ' ' . $f['modelo']);
 $diaSiguiente = fn(string $fecha) => date('Y-m-d', strtotime("$fecha +1 day"));

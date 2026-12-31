@@ -1,0 +1,25 @@
+/* Calendarios (tareas y flota): barra lateral con el mini calendario y los filtros. */
+.calendario-pagina { display: flex; gap: .75rem; align-items: flex-start; }
+.calendario-lateral { width: 250px; flex: 0 0 250px; display: flex; flex-direction: column; gap: .75rem; }
+.calendario-lateral.oculta { display: none; }
+.calendario-principal { flex: 1 1 auto; min-width: 0; }
+.calendario-lateral .card-header { padding: .35rem .6rem; font-weight: 600; font-size: .85rem; background: #f8f9fa; }
+.calendario-lateral .card-body { padding: .5rem .6rem; font-size: .82rem; }
+
+.mini-cal-cabecera { display: flex; justify-content: space-between; align-items: center; margin-bottom: .35rem; font-size: .85rem; }
+.mini-cal { width: 100%; text-align: center; border-collapse: separate; border-spacing: 2px; }
+.mini-cal th { font-size: .72rem; color: #6c757d; font-weight: 600; }
+.mini-cal-dia { display: block; padding: .12rem 0; border-radius: .25rem; cursor: pointer; font-size: .78rem; border: 1px solid transparent; }
+.mini-cal-dia:hover { background: #e9ecef; }
+.mini-cal-dia.otro-mes { color: #c0c4c8; }
+.mini-cal-dia.marcado { font-weight: 700; border-color: #ced4da; }
+.mini-cal-dia.en-vista { background: #e7f1ff; }
+.mini-cal-dia.hoy { background: #0d6efd; color: #fff; font-weight: 700; }
+
+.filtro-arbol { list-style: none; padding-left: 0; margin: 0; }
+.filtro-arbol ul { list-style: none; padding-left: 1.1rem; margin: 0; }
+.filtro-arbol li { margin: .1rem 0; }
+.filtro-arbol .form-check { margin: 0; min-height: auto; }
+.filtro-arbol .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: .25rem; vertical-align: middle; }
+.filtro-arbol .contador { color: #6c757d; font-size: .75rem; }
+.filtro-lista-larga { max-height: 320px; overflow-y: auto; }
