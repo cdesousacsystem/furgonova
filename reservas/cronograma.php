@@ -24,6 +24,7 @@ foreach ($conex->query(
     }
     .crono {
         position: relative; overflow: auto; height: calc(100vh - 300px); min-height: 400px;
+        scrollbar-gutter: stable; /* el hueco de la barra de scroll vertical está siempre reservado */
         border: 1px solid var(--bs-border-color); background: #fff; user-select: none;
     }
     .crono-header { position: sticky; top: 0; z-index: 6; display: flex; background: #f8f9fa; border-bottom: 1px solid var(--bs-border-color); }
@@ -276,7 +277,8 @@ foreach ($conex->query(
             } else {
                 numDias = parseInt(prefs.vista, 10);
             }
-            var disponible = $('#crono').innerWidth() - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--crono-label-w'), 10) - 2;
+            // clientWidth: el ancho útil, sin bordes ni la barra de scroll vertical.
+            var disponible = document.getElementById('crono').clientWidth - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--crono-label-w'), 10);
             anchoDia = Math.max(prefs.vista === 'mes' ? 38 : 56, Math.floor(disponible / numDias));
             document.documentElement.style.setProperty('--crono-dw', anchoDia + 'px');
         }
@@ -593,8 +595,21 @@ foreach ($conex->query(
         window.ajustarCronograma = function () { if (datos) { calcularVista(); pintar(); } };
         $('#crono_vistas button').on('click', function () { prefs.vista = String($(this).data('vista')); guardarPrefs(); inicio = lunes(inicio); cargar(); });
         $('#crono_buscar').on('input', () => datos && pintar());
-        var temporizadorAncho = null;
-        $(window).on('resize', function () { clearTimeout(temporizadorAncho); temporizadorAncho = setTimeout(window.ajustarCronograma, 200); });
+        // Se reajusta cuando cambia el ancho del cronograma por cualquier motivo: la ventana, la barra lateral,
+        // o la barra de scroll de la página que aparece al abrir un filtro.
+        var temporizadorAncho = null, anchoMedido = 0;
+        function vigilarAncho() {
+            var ancho = document.getElementById('crono').clientWidth;
+            if (ancho === anchoMedido) return;
+            anchoMedido = ancho;
+            clearTimeout(temporizadorAncho);
+            temporizadorAncho = setTimeout(window.ajustarCronograma, 100);
+        }
+        if (window.ResizeObserver) {
+            new ResizeObserver(vigilarAncho).observe(document.getElementById('crono'));
+        } else {
+            $(window).on('resize', vigilarAncho);
+        }
 
         // Filtros de la barra lateral: las canceladas hay que pedirlas; lo demás solo se vuelve a pintar.
         var canceladasCargadas = verCanceladas();
