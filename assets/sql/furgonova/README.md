@@ -15,8 +15,9 @@ Scripts para crear la BD desde cero. Se ejecutan **en este orden**:
 | `08_reservas.sql` | Fase 4: `reservas` (cliente, conductor, vehículo, fechas, precio, fianza, km y combustible a la salida y a la vuelta) y permisos del menú Reservas. |
 | `09_quitar_carga_vehiculos.sql` | Quita de `vehiculos` la carga útil y el volumen de carga, y los m³ de las descripciones de serie de los tipos. |
 | `10_tarifas_extras.sql` | Fase 5a: km incluidos por día, precio del km de más, del litro de combustible y capacidad del depósito en `tipos_vehiculo` (y su copia en `reservas`), catálogo `extras_alquiler` (con 5 de partida), `reservas_extras` y permisos de Extras de alquiler. |
+| `11_presupuestos_alquiler.sql` | Fase 5d: `presupuestos_alquiler` y sus líneas (alquiler, extras y líneas libres con descuento e IVA), `reservas_cargos` (otros cargos de la reserva) con `reservas.total_cargos`, y el permiso del submenú Presupuestos. |
 
-Las fases siguientes añadirán sus scripts con números correlativos (`11_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
+Las fases siguientes añadirán sus scripts con números correlativos (`12_…`). Los scripts de fase (`05` en adelante) también se pueden ejecutar sobre una BD ya instalada para actualizarla.
 
 ## Instalación
 

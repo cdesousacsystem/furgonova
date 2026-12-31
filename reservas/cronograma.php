@@ -403,7 +403,7 @@ $tiposVehiculo = $conex->query("SELECT id_tipo_vehiculo, nombre FROM tipos_vehic
                 success: function (resp) {
                     if (resp.success) {
                         Swal.fire({toast: true, position: 'bottom-end', icon: 'success', timer: 2500, showConfirmButton: false,
-                            title: 'Reserva nº ' + g.reserva.id_reserva + ' movida' + cambio + ': ' + resp.dias + ' días' + (resp.total_recalculado ? ', ' + resEuros(resp.total + resp.total_extras) : ' (alquiler ajustado a mano: no cambia)')});
+                            title: 'Reserva nº ' + g.reserva.id_reserva + ' movida' + cambio + ': ' + resp.dias + ' días' + (resp.total_recalculado ? ', ' + resEuros(resp.total + resp.total_extras + (resp.total_cargos || 0)) : ' (alquiler ajustado a mano: no cambia)')});
                     } else {
                         Swal.fire({title: 'No se pudo mover', html: resTexto(resp.message), icon: 'error'});
                     }

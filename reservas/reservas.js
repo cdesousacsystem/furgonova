@@ -382,7 +382,8 @@ function recalcularExtrasReserva() {
     total = Math.round(total * 100) / 100;
     $('#res_total_extras').text(resEuros(total));
     var alquiler = resNumero($('#res_total').val());
-    $('#res_total_reserva').text(alquiler === null ? '' : resEuros(alquiler + total));
+    var cargos = parseFloat(formularioReserva().attr('data-total-cargos')) || 0;
+    $('#res_total_reserva').text(alquiler === null ? '' : resEuros(alquiler + total + cargos));
 }
 
 /** Total = precio × días, salvo que se haya escrito a mano (o forzar = volver al cálculo). */

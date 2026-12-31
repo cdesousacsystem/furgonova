@@ -563,3 +563,49 @@ function reservaRecalcularExtras(mysqli $conex, int $idReserva, int $dias): floa
     $stmt->execute();
     return (float)$stmt->get_result()->fetch_row()[0];
 }
+
+/* ---------------------------------------------------------------------- */
+/* OTROS CARGOS DE LA RESERVA                                              */
+/* ---------------------------------------------------------------------- */
+
+/** Origen de un cargo => texto. */
+const ORIGENES_CARGO_RESERVA = [
+    'presupuesto' => 'Del presupuesto',
+    'devolucion' => 'De la devolución',
+];
+
+/** Otros cargos de una reserva (ni el alquiler ni los extras). */
+function reservaCargos(mysqli $conex, int $idReserva): array
+{
+    $stmt = $conex->prepare("SELECT id_cargo, concepto, cantidad, precio, importe, origen FROM reservas_cargos WHERE id_reserva = ? ORDER BY id_cargo");
+    $stmt->bind_param('i', $idReserva);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+/**
+ * Añade un cargo a la reserva. importe = precio × cantidad, salvo que se dé ya calculado
+ * (el de una línea del presupuesto, con su descuento). No recalcula el total: reservaRecalcularCargos.
+ */
+function reservaAnadirCargo(mysqli $conex, int $idReserva, string $concepto, float $cantidad, float $precio, string $origen, ?float $importe = null): void
+{
+    $importe = $importe ?? round($cantidad * $precio, 2);
+    $concepto = mb_substr($concepto, 0, 255, 'UTF-8');
+    $stmt = $conex->prepare("INSERT INTO reservas_cargos (id_reserva, concepto, cantidad, precio, importe, origen) VALUES (?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param('isddds', $idReserva, $concepto, $cantidad, $precio, $importe, $origen);
+    $stmt->execute();
+}
+
+/** Guarda en la reserva el total de sus otros cargos y lo devuelve. */
+function reservaRecalcularCargos(mysqli $conex, int $idReserva): float
+{
+    $stmt = $conex->prepare(
+        "UPDATE reservas SET total_cargos = (SELECT COALESCE(SUM(importe), 0) FROM reservas_cargos WHERE id_reserva = ?) WHERE id_reserva = ?"
+    );
+    $stmt->bind_param('ii', $idReserva, $idReserva);
+    $stmt->execute();
+    $stmt = $conex->prepare("SELECT total_cargos FROM reservas WHERE id_reserva = ?");
+    $stmt->bind_param('i', $idReserva);
+    $stmt->execute();
+    return (float)$stmt->get_result()->fetch_row()[0];
+}

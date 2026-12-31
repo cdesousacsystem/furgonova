@@ -59,4 +59,4 @@ try {
     exit;
 }
 echo json_encode(['success' => true, 'message' => 'Reserva movida.', 'dias' => $dias, 'total' => $total,
-                  'total_extras' => $totalExtras, 'total_recalculado' => $totalCalculado]);
+                  'total_extras' => $totalExtras, 'total_cargos' => (float)$r['total_cargos'], 'total_recalculado' => $totalCalculado]);

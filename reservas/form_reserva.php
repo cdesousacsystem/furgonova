@@ -8,6 +8,7 @@ if (!isset($r, $esAlta, $idFormulario, $fijarCliente, $fijarVehiculo)) {
     http_response_code(404);
     exit;
 }
+require_once __DIR__ . '/../includes/presupuestos_alquiler.php';
 $estado = $r['estado'];
 $bloqueaVehiculoCliente = $estado !== 'pendiente' && $estado !== 'confirmada';
 $bloqueaDevolucion = in_array($estado, ['devuelta', 'cancelada'], true);
@@ -27,6 +28,16 @@ $vehiculo = $r['id_vehiculo'] ? vehiculoParaReserva($conex, (int)$r['id_vehiculo
 $cerrada = in_array($estado, ESTADOS_RESERVA_CERRADOS, true);
 $extrasReserva = $r['id_reserva'] ? array_values(reservaExtrasGuardados($conex, (int)$r['id_reserva'])) : [];
 $catalogoExtras = $cerrada ? [] : extrasAlquilerActivos($conex);
+// Otros cargos (líneas libres del presupuesto aceptado; en la Fase 5b, los de la devolución). Aquí solo se muestran.
+$cargosReserva = $r['id_reserva'] ? reservaCargos($conex, (int)$r['id_reserva']) : [];
+$totalCargos = array_sum(array_map(fn($c) => (float)$c['importe'], $cargosReserva));
+$presupuestoOrigen = null;
+if ($r['id_reserva']) {
+    $stmt = $conex->prepare("SELECT id_presupuesto, ejercicio, numero FROM presupuestos_alquiler WHERE id_reserva = ? LIMIT 1");
+    $stmt->bind_param('i', $r['id_reserva']);
+    $stmt->execute();
+    $presupuestoOrigen = $stmt->get_result()->fetch_assoc();
+}
 $lugares = array_column($conex->query(
     "SELECT lugar FROM (SELECT lugar_recogida AS lugar FROM reservas UNION SELECT lugar_devolucion FROM reservas) l
       WHERE lugar <> '' ORDER BY lugar LIMIT 30")->fetch_all(MYSQLI_NUM), 0);
@@ -45,8 +56,15 @@ $soloLectura = $cerrada ? 'readonly' : '';
       data-transiciones="<?= $h(json_encode(TRANSICIONES_RESERVA[$estado])) ?>" data-km-vehiculo="<?= $vehiculo ? (int)$vehiculo['km_actuales'] : '' ?>"
       data-km-salida="<?= $h($r['km_salida']) ?>" data-alta="<?= $esAlta ? 1 : 0 ?>" data-cerrada="<?= $cerrada ? 1 : 0 ?>"
       data-extras="<?= $h(json_encode($extrasReserva, JSON_UNESCAPED_UNICODE)) ?>"
-      data-catalogo-extras="<?= $h(json_encode($catalogoExtras, JSON_UNESCAPED_UNICODE)) ?>">
+      data-catalogo-extras="<?= $h(json_encode($catalogoExtras, JSON_UNESCAPED_UNICODE)) ?>"
+      data-total-cargos="<?= $h(round($totalCargos, 2)) ?>">
     <input type="hidden" id="id_reserva" name="id_reserva" value="<?= (int)$r['id_reserva'] ?>">
+    <?php if ($presupuestoOrigen): ?>
+        <div class="alert alert-info py-1 px-2 small mb-2">
+            <i class="fa-solid fa-file-signature"></i> Creada al aceptar el presupuesto
+            <b><?= $h(numeroPresupuestoAlquiler((int)$presupuestoOrigen['ejercicio'], (int)$presupuestoOrigen['numero'])) ?></b>.
+        </div>
+    <?php endif; ?>
     <?php if ($esAlta): ?>
         <div class="d-flex justify-content-end mb-2">
             <div class="d-flex align-items-center gap-2">
@@ -202,8 +220,25 @@ $soloLectura = $cerrada ? 'readonly' : '';
                         <th class="text-end" id="res_total_extras"></th>
                         <th></th>
                     </tr>
+                    <?php if ($cargosReserva): ?>
+                        <?php foreach ($cargosReserva as $cargo): ?>
+                            <tr class="small">
+                                <td colspan="4" class="text-end">
+                                    <?= $h($cargo['concepto']) ?>
+                                    <span class="text-muted">(<?= $h(ORIGENES_CARGO_RESERVA[$cargo['origen']] ?? $cargo['origen']) ?>)</span>
+                                </td>
+                                <td class="text-end"><?= number_format((float)$cargo['importe'], 2, ',', '.') ?> €</td>
+                                <td></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        <tr>
+                            <th colspan="4" class="text-end">Otros cargos:</th>
+                            <th class="text-end"><?= number_format($totalCargos, 2, ',', '.') ?> €</th>
+                            <th></th>
+                        </tr>
+                    <?php endif; ?>
                     <tr>
-                        <th colspan="4" class="text-end">Total de la reserva (alquiler + extras):</th>
+                        <th colspan="4" class="text-end">Total de la reserva (alquiler + extras<?= $cargosReserva ? ' + otros cargos' : '' ?>):</th>
                         <th class="text-end" id="res_total_reserva"></th>
                         <th></th>
                     </tr>

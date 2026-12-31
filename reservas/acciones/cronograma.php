@@ -19,7 +19,7 @@ $canceladas = !empty($_GET['canceladas']);
 
 $stmt = $conex->prepare(
     "SELECT r.id_reserva, r.id_vehiculo, r.codigo_cliente, r.estado, r.fecha_recogida, r.fecha_devolucion,
-            r.fecha_entrega_real, r.fecha_devolucion_real, r.total, r.total + r.total_extras AS total_reserva, r.dias, r.lugar_recogida, r.lugar_devolucion, r.km_salida, r.id_conductor,
+            r.fecha_entrega_real, r.fecha_devolucion_real, r.total, r.total + r.total_extras + r.total_cargos AS total_reserva, r.dias, r.lugar_recogida, r.lugar_devolucion, r.km_salida, r.id_conductor,
             TRIM(CONCAT(c.nombre, ' ', c.apellidos)) AS cliente, TRIM(CONCAT(cd.nombre, ' ', cd.apellidos)) AS conductor
        FROM reservas r
        JOIN clientes c ON c.codigo_cliente = r.codigo_cliente
