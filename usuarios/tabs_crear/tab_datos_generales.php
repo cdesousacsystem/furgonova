@@ -26,12 +26,6 @@
                 </label>
             </div>
             <div class="p-2" style="display: flex; align-items: center">
-                <input class="form-check-input" type="checkbox" value="1" id="web" name="web">
-                <label class="form-check-label" for="web">
-                    &nbsp;Citas web
-                </label>
-            </div>
-            <div class="p-2" style="display: flex; align-items: center">
                 <input class="form-check-input" type="checkbox" value="1" id="tarea_web" name="tarea_web">
                 <label class="form-check-label" for="tarea_web">
                     &nbsp;Tarea web

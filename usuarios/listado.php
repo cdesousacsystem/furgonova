@@ -226,16 +226,13 @@
     function initSelectHorarios(nuevo, modal) {
         var editar = "";
         var idHorario = "";
-        var idEspecialidad = "";
 
         if (!nuevo) {
             editar = "_e";
             idHorario = $('#horario').val();
-            idEspecialidad = $('#id-especialidad').val();
         }
 
         var selectHorario = $('#select-horario' + editar);
-        var selectEspecialidad = $('#especialidad' + editar);
 
         selectHorario.select2({
             theme: "bootstrap-5",
@@ -244,29 +241,6 @@
             dropdownParent: modal,
             ajax: {
                 url: 'horarios/acciones/select2_horarios.php',
-                dataType: 'json',
-                delay: 250,
-                data: function (params) {
-                    return {
-                        q: params.term
-                    };
-                },
-                processResults: function (data) {
-                    return {
-                        results: data
-                    };
-                },
-                cache: true
-            }
-        });
-        selectEspecialidad.select2({
-            theme: "bootstrap-5",
-            width: $(this).data('width') ? $(this).data('width') : $(this).hasClass('w-100') ? '100%' : 'style',
-            placeholder: $(this).data('placeholder'),
-            allowClear: true,
-            dropdownParent: modal,
-            ajax: {
-                url: 'especialidades/acciones/select2_especialidades.php',
                 dataType: 'json',
                 delay: 250,
                 data: function (params) {
@@ -296,21 +270,6 @@
                     } else {
                         var newOption = new Option(data.text, data.id, true, true);
                         selectHorario.append(newOption).trigger('change');
-                    }
-                }
-            });
-            // Cargar el valor inicial seleccionado
-            $.ajax({
-                url: 'especialidades/acciones/get_especialidad_by_id.php', // Ruta a un archivo PHP que obtiene la especialidad por ID
-                data: {id: idEspecialidad},
-                dataType: 'json',
-                success: function (data) {
-                    // Crear una nueva opción si no existe
-                    if (selectEspecialidad.find("option[value='" + data.id + "']").length) {
-                        selectEspecialidad.val(data.id).trigger('change');
-                    } else {
-                        var newOption = new Option(data.text, data.id, true, true);
-                        selectEspecialidad.append(newOption).trigger('change');
                     }
                 }
             });

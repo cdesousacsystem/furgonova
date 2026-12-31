@@ -1,5 +1,5 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
-require_once __DIR__ . "/../../includes/horarios_citas.php";
+require_once __DIR__ . "/../../includes/horarios_usuarios.php";
 $conexionHorariosUsuario = isset($conexion) ? $conexion : $conex;
 $rangosHorarioUsuario = obtenerRangosHorarioUsuario($conexionHorariosUsuario, $idUsuario);
 $horarioEfectivoHoy = obtenerHorarioCompletoUsuarioFecha($conexionHorariosUsuario, $idUsuario, date('Y-m-d'));
@@ -39,13 +39,6 @@ $horarioEfectivoHoy = obtenerHorarioCompletoUsuarioFecha($conexionHorariosUsuari
                                         } ?>>
                 <label class="form-check-label" for="geolocalizar_e">
                     &nbsp;Geolocalizar
-                </label>
-            </div>
-            <div class="p-2" style="display: flex; align-items: center">
-                <input class="form-check-input" type="checkbox" value="1" id="web_e"
-                    name="web" <?php if (!empty($row['web'])) echo "checked"; ?>>
-                <label class="form-check-label" for="web_e">
-                    &nbsp;Citas web
                 </label>
             </div>
             <div class="p-2" style="display: flex; align-items: center">
@@ -168,7 +161,7 @@ $horarioEfectivoHoy = obtenerHorarioCompletoUsuarioFecha($conexionHorariosUsuari
                 </a>
             </div>
             <?php if (empty($rangosHorarioUsuario)): ?>
-                <div class="text-muted small">No hay rangos configurados para este profesional.</div>
+                <div class="text-muted small">No hay rangos configurados para este empleado.</div>
             <?php else: ?>
                 <div class="table-responsive">
                     <table class="table table-sm table-striped mb-0">

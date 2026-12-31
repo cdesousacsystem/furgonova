@@ -465,10 +465,6 @@ img.imagen_canjeo {
     border-radius: 20px;
 }
 
-.span_cita:hover {
-    background-color: #efefef;
-}
-
 /* Media Query para dispositivos móviles en orientación vertical */
 @media (max-width: 600px) and (orientation: portrait) {
     body.inicio {

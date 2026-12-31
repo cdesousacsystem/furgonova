@@ -1,6 +1,6 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/conex.php";
-require_once __DIR__ . "/../../includes/horarios_citas.php";
+require_once __DIR__ . "/../../includes/horarios_usuarios.php";
 
 header('Content-Type: application/json; charset=utf-8');
 mysqli_set_charset($conex, "utf8");
@@ -8,7 +8,7 @@ asegurarTablaUsuariosHorariosRangos($conex);
 
 $idUsuario = isset($_GET['id_usuario']) ? intval($_GET['id_usuario']) : 0;
 if ($idUsuario <= 0) {
-    echo json_encode(array("success" => false, "message" => "Seleccione un profesional.", "data" => array()));
+    echo json_encode(array("success" => false, "message" => "Seleccione un empleado.", "data" => array()));
     exit;
 }
 

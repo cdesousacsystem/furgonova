@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . "/../includes/conex.php";
-require_once __DIR__ . "/../includes/horarios_citas.php";
+require_once __DIR__ . "/../includes/horarios_usuarios.php";
 
 mysqli_set_charset($conex, "utf8");
 asegurarTablaUsuariosHorariosRangos($conex);
@@ -24,7 +24,7 @@ if ($resultadoHorarios) {
 <div class="container-fluid py-3">
     <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="card-title mb-0">Horarios por profesional</h5>
+            <h5 class="card-title mb-0">Horarios por empleado</h5>
             <button type="button" class="btn btn-outline-secondary btn-sm" id="btn_limpiar_rango">
                 <i class="fa-solid fa-rotate-left"></i> Limpiar
             </button>
@@ -33,9 +33,9 @@ if ($resultadoHorarios) {
             <form id="form_horario_profesional" class="row g-3">
                 <input type="hidden" id="id_rango" name="id" value="">
                 <div class="col-md-4">
-                    <label for="id_usuario_rango" class="form-label">Profesional</label>
+                    <label for="id_usuario_rango" class="form-label">Empleado</label>
                     <select class="form-select" id="id_usuario_rango" name="id_usuario">
-                        <option value="">Seleccione un profesional</option>
+                        <option value="">Seleccione un empleado</option>
                         <?php foreach ($usuarios as $usuario): ?>
                             <option value="<?php echo (int) $usuario['id_usuario']; ?>"><?php echo htmlspecialchars($usuario['nombre'], ENT_QUOTES, 'UTF-8'); ?></option>
                         <?php endforeach; ?>
@@ -84,7 +84,7 @@ if ($resultadoHorarios) {
                     </thead>
                     <tbody>
                     <tr>
-                        <td colspan="4" class="text-muted text-center">Seleccione un profesional.</td>
+                        <td colspan="4" class="text-muted text-center">Seleccione un empleado.</td>
                     </tr>
                     </tbody>
                 </table>
@@ -123,7 +123,7 @@ $(function () {
     function cargarRangos() {
         const idUsuario = $usuario.val();
         if (!idUsuario) {
-            $tabla.html('<tr><td colspan="4" class="text-muted text-center">Seleccione un profesional.</td></tr>');
+            $tabla.html('<tr><td colspan="4" class="text-muted text-center">Seleccione un empleado.</td></tr>');
             return;
         }
 

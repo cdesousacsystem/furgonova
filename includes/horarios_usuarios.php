@@ -1,70 +1,5 @@
 <?php
-require_once __DIR__ . '/vacaciones_agenda.php';
-
-function obtenerTramosHorarioUsuario($conex, $idUsuario, $fecha)
-{
-    $idUsuario = intval($idUsuario);
-    if ($idUsuario <= 0 || empty($fecha)) {
-        return array();
-    }
-
-    $fechaObj = DateTime::createFromFormat('Y-m-d', $fecha);
-    if (!$fechaObj) {
-        return array();
-    }
-
-    if (usuarioEnVacaciones($conex, $idUsuario, $fecha)) {
-        return array();
-    }
-
-    $mapaDias = array(
-        1 => array('lu_m_e', 'lu_m_s', 'lu_t_e', 'lu_t_s'),
-        2 => array('ma_m_e', 'ma_m_s', 'ma_t_e', 'ma_t_s'),
-        3 => array('mi_m_e', 'mi_m_s', 'mi_t_e', 'mi_t_s'),
-        4 => array('ju_m_e', 'ju_m_s', 'ju_t_e', 'ju_t_s'),
-        5 => array('vi_m_e', 'vi_m_s', 'vi_t_e', 'vi_t_s'),
-        6 => array('sa_m_e', 'sa_m_s', 'sa_t_e', 'sa_t_s'),
-        7 => array('do_m_e', 'do_m_s', 'do_t_e', 'do_t_s'),
-    );
-
-    $campos = $mapaDias[(int) $fechaObj->format('N')];
-    asegurarTablaUsuariosHorariosRangos($conex);
-    // Prioriza el horario asignado por rango de fechas y mantiene el horario de ficha como compatibilidad.
-    $sql = "SELECT h.{$campos[0]}, h.{$campos[1]}, h.{$campos[2]}, h.{$campos[3]}
-            FROM usuarios u
-            LEFT JOIN usuarios_horarios_rangos uhr
-                ON uhr.id_usuario = u.id_usuario
-                AND uhr.activo = 1
-                AND ? BETWEEN uhr.fecha_inicio AND uhr.fecha_fin
-            LEFT JOIN horarios h ON h.id = COALESCE(uhr.id_horario, u.id_horario)
-            WHERE u.id_usuario = ?
-            ORDER BY uhr.fecha_inicio DESC, uhr.id DESC
-            LIMIT 1";
-    $stmt = $conex->prepare($sql);
-    if (!$stmt) {
-        return array();
-    }
-    $stmt->bind_param("si", $fecha, $idUsuario);
-    $stmt->execute();
-    $resultado = $stmt->get_result();
-    if (!$resultado || $resultado->num_rows === 0) {
-        $stmt->close();
-        return array();
-    }
-
-    $horario = $resultado->fetch_assoc();
-    $stmt->close();
-    $tramos = array(
-        array($horario[$campos[0]], $horario[$campos[1]]),
-        array($horario[$campos[2]], $horario[$campos[3]]),
-    );
-
-    return array_values(array_filter($tramos, function ($tramo) {
-        return horarioCitaEsHoraValida($tramo[0])
-            && horarioCitaEsHoraValida($tramo[1])
-            && horarioCitaHoraAMinutos($tramo[0]) < horarioCitaHoraAMinutos($tramo[1]);
-    }));
-}
+// Horarios del personal: horario base de la ficha y rangos de horario por fechas.
 
 function obtenerHorarioCompletoUsuarioFecha($conex, $idUsuario, $fecha)
 {
@@ -129,57 +64,6 @@ function obtenerRangosHorarioUsuario($conex, $idUsuario)
     $stmt->close();
 
     return $rangos;
-}
-
-function citaDentroHorarioUsuario($conex, $idUsuario, $fecha, $horaInicio, $duracion)
-{
-    $inicio = horarioCitaHoraAMinutos($horaInicio);
-    $duracion = intval($duracion);
-    if ($inicio === null || $duracion <= 0) {
-        return false;
-    }
-
-    $fin = $inicio + $duracion;
-    foreach (obtenerTramosHorarioUsuario($conex, $idUsuario, $fecha) as $tramo) {
-        $tramoInicio = horarioCitaHoraAMinutos($tramo[0]);
-        $tramoFin = horarioCitaHoraAMinutos($tramo[1]);
-        if ($inicio >= $tramoInicio && $fin <= $tramoFin) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-function mensajeFueraHorarioUsuario($conex, $idUsuario, $fecha)
-{
-    if (usuarioEnVacaciones($conex, $idUsuario, $fecha)) {
-        return 'El profesional esta de vacaciones ese dia. Su agenda esta bloqueada.';
-    }
-    $tramos = obtenerTramosHorarioUsuario($conex, $idUsuario, $fecha);
-    if (empty($tramos)) {
-        return 'El profesional no tiene horario asignado para ese dia.';
-    }
-
-    $partes = array_map(function ($tramo) {
-        return substr($tramo[0], 0, 5) . '-' . substr($tramo[1], 0, 5);
-    }, $tramos);
-
-    return 'La cita queda fuera del horario del profesional para ese dia (' . implode(' y ', $partes) . ').';
-}
-
-function horarioCitaEsHoraValida($hora)
-{
-    return !empty($hora) && $hora !== '00:00:00' && $hora !== '00:00';
-}
-
-function horarioCitaHoraAMinutos($hora)
-{
-    if (!preg_match('/^(\d{1,2}):(\d{2})/', (string) $hora, $m)) {
-        return null;
-    }
-
-    return ((int) $m[1] * 60) + (int) $m[2];
 }
 
 function asegurarTablaUsuariosHorariosRangos($conex)

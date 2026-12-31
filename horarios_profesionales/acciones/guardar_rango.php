@@ -1,6 +1,6 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/conex.php";
-require_once __DIR__ . "/../../includes/horarios_citas.php";
+require_once __DIR__ . "/../../includes/horarios_usuarios.php";
 
 header('Content-Type: application/json; charset=utf-8');
 mysqli_set_charset($conex, "utf8");
@@ -43,7 +43,7 @@ $fechaInicio = isset($_POST['fecha_inicio']) ? trim($_POST['fecha_inicio']) : ''
 $fechaFin = isset($_POST['fecha_fin']) ? trim($_POST['fecha_fin']) : '';
 
 if ($idUsuario <= 0 || $idHorario <= 0 || $fechaInicio === '' || $fechaFin === '') {
-    responderRango(false, "Debe indicar profesional, horario, fecha de inicio y fecha de fin.");
+    responderRango(false, "Debe indicar empleado, horario, fecha de inicio y fecha de fin.");
 }
 
 if (!fechaHorarioRangoValida($fechaInicio) || !fechaHorarioRangoValida($fechaFin)) {
@@ -58,7 +58,7 @@ $stmtUsuario = $conex->prepare("SELECT id_usuario FROM usuarios WHERE id_usuario
 $stmtUsuario->bind_param("i", $idUsuario);
 $stmtUsuario->execute();
 if ($stmtUsuario->get_result()->num_rows === 0) {
-    responderRango(false, "El profesional seleccionado no existe.");
+    responderRango(false, "El empleado seleccionado no existe.");
 }
 $stmtUsuario->close();
 
