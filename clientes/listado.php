@@ -431,6 +431,7 @@
                 modal.modal('show');
                 autocompletarCodigoPostal('');
                 inicializarSelects(true, modal);
+                actualizarFotosIdentidad('#fotos_identidad_alta', $('#tipo_documento').val());
             }
         });
     }
@@ -511,6 +512,7 @@
                 autocompletarCodigoPostal('_e');
                 inicializarSelects(false, modal);
                 inicializarConductores(modal);
+                actualizarFotosIdentidad('#fotos_identidad_ficha', $('#tipo_documento_e').val(), true);
                 listarDirectorios('');
                 listarReservasFicha('#reservas_ficha_cliente', {codigo_cliente: id});
                 RESERVA_CONFIG.alGuardar = () => listarReservasFicha('#reservas_ficha_cliente', {codigo_cliente: id});
@@ -551,6 +553,8 @@
             success: function (response) {
                 if (response.success) {
                     $('#nombre_cliente').text($.trim($('#nombre_e').val() + ' ' + $('#apellidos_e').val()));
+                    refrescarFotosFicha();
+                    cargarConductores(); // el documento del cliente decide qué conductor usa sus fotos
                     Swal.fire({title: '¡Cliente actualizado correctamente!', icon: 'success', timer: 1500, showConfirmButton: false});
                     avisarDesdeOpener();
                 } else {

@@ -1,5 +1,6 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 // Incluido desde clientes/body_editar_cliente.php: usa $row y h().
+require_once __DIR__ . "/../../includes/fotos_identidad.php";
 $movilWhatsapp = preg_replace('/\D/', '', $row['movil']);
 if (strlen($movilWhatsapp) === 9) {
     $movilWhatsapp = '34' . $movilWhatsapp; // móvil español sin prefijo
@@ -29,7 +30,8 @@ if (strlen($movilWhatsapp) === 9) {
 
     <div class="col-md-2 mb-1">
         <label for="tipo_documento_e" class="form-label">Tipo documento:</label>
-        <select class="form-select form-select-sm" id="tipo_documento_e" name="tipo_documento">
+        <select class="form-select form-select-sm" id="tipo_documento_e" name="tipo_documento"
+                onchange="actualizarFotosIdentidad('#fotos_identidad_ficha', this.value, true)">
             <?php foreach (TIPOS_DOCUMENTO_CLIENTE as $tipoDocumento): ?>
                 <option value="<?= $tipoDocumento ?>" <?= $row['tipo_documento'] === $tipoDocumento ? 'selected' : '' ?>><?= $tipoDocumento ?></option>
             <?php endforeach; ?>
@@ -120,5 +122,20 @@ if (strlen($movilWhatsapp) === 9) {
     <div class="col-md-6 mb-1">
         <label for="obs_e" class="form-label">Observaciones:</label>
         <textarea class="form-control form-control-sm" id="obs_e" name="obs" rows="3"><?= h($row['obs']) ?></textarea>
+    </div>
+
+    <?php
+    $fotosCliente = fotosIdentidadExistentes((int)$row['codigo_cliente']);
+    $fotosFaltan = array_filter(fotosIdentidadRequeridas((string)$row['tipo_documento']), fn($clave) => empty($fotosCliente[$clave]));
+    ?>
+    <div class="col-md-12 mt-2" id="fotos_identidad_ficha">
+        <div class="border rounded p-2">
+            <div class="fw-bold small mb-1">
+                <i class="fa-solid fa-id-card"></i> Fotos del documento y del carné de conducir
+                <span class="badge bg-warning text-dark ms-1 aviso-fotos-faltan<?= $fotosFaltan ? '' : ' d-none' ?>">Faltan fotos</span>
+            </div>
+            <div class="small text-muted mb-2">Se guardan al pulsar Guardar. Si el cliente es una empresa (CIF), las fotos se piden a cada conductor.</div>
+            <?= fotosIdentidadCampos('ficha_foto_', 'foto_', $fotosCliente, 'clientes/acciones/ver_foto_identidad.php?id_cliente=' . (int)$row['codigo_cliente']) ?>
+        </div>
     </div>
 </div>

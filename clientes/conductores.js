@@ -45,12 +45,12 @@ function cargarConductores() {
         data: {id_cliente: idCliente, _: Date.now()}
     }).done(function (resp) {
         if (!resp.success) {
-            $('#tabla_conductores tbody').html('<tr><td colspan="8" class="text-center text-danger">' + escaparHtml(resp.message) + '</td></tr>');
+            $('#tabla_conductores tbody').html('<tr><td colspan="9" class="text-center text-danger">' + escaparHtml(resp.message) + '</td></tr>');
             return;
         }
         renderConductores(resp.data);
     }).fail(function () {
-        $('#tabla_conductores tbody').html('<tr><td colspan="8" class="text-center text-danger">No se pudieron cargar los conductores.</td></tr>');
+        $('#tabla_conductores tbody').html('<tr><td colspan="9" class="text-center text-danger">No se pudieron cargar los conductores.</td></tr>');
     });
 }
 
@@ -59,7 +59,7 @@ function renderConductores(lista) {
     $('#conductores-tab').html('CONDUCTORES' + (lista.length ? ' <span class="badge bg-secondary">' + lista.length + '</span>' : ''));
 
     if (!lista.length) {
-        $('#tabla_conductores tbody').html('<tr><td colspan="8" class="text-center text-muted">Este cliente todavía no tiene conductores.</td></tr>');
+        $('#tabla_conductores tbody').html('<tr><td colspan="9" class="text-center text-muted">Este cliente todavía no tiene conductores.</td></tr>');
         return;
     }
 
@@ -100,6 +100,7 @@ function renderConductores(lista) {
             '<td>' + antiguedad + '</td>' +
             '<td>' + caducidad + '</td>' +
             '<td><small>' + contacto + '</small></td>' +
+            '<td>' + fotosConductorCelda(c) + '</td>' +
             '<td class="text-end text-nowrap">' + acciones + '</td>' +
             '</tr>';
     });
@@ -123,6 +124,8 @@ function rellenarFormularioConductor(c) {
     $('#conductor_principal').prop('checked', !!c.principal);
     $('#conductor_activo').prop('checked', c.activo === undefined ? true : !!c.activo);
     $('#conductor_obs').val(c.obs || '');
+    pintarFotosActualesConductor(c);
+    actualizarFotosConductor();
 }
 
 function abrirFormularioConductor(titulo) {
@@ -175,6 +178,7 @@ function copiarClienteAConductor() {
     if (!$('#conductor_carnet_numero').val() && (tipoDocumento === 'DNI' || tipoDocumento === 'NIE')) {
         $('#conductor_carnet_numero').val(documento);
     }
+    actualizarFotosConductor();
     if ($('#card_conductor').hasClass('d-none')) {
         abrirFormularioConductor('Nuevo conductor');
     }
@@ -206,17 +210,34 @@ function guardarConductor() {
         return;
     }
 
+    // Con las fotos del DNI y del carné (conductor_foto_<clave>).
+    var formData = new FormData();
+    $.each(datos, function (campo, valor) {
+        formData.append(campo, valor === null || valor === undefined ? '' : valor);
+    });
+    $('#fotos_identidad_conductor input[type=file]').each(function () {
+        if (this.files && this.files[0]) {
+            formData.append(this.id, this.files[0]);
+        }
+    });
+
+    var esCliente = conductorEsElClienteFormulario();
     var boton = $('#btn_guardar_conductor').prop('disabled', true);
     $.ajax({
         url: parseInt(datos.id_conductor, 10) > 0 ? 'clientes/acciones/editar_conductor.php' : 'clientes/acciones/crear_conductor.php',
         method: 'POST',
         dataType: 'json',
-        data: datos
+        data: formData,
+        processData: false,
+        contentType: false
     }).done(function (resp) {
         if (resp.success) {
             Swal.fire({title: resp.message, icon: 'success', timer: 1500, showConfirmButton: false});
             cerrarFormularioConductor();
             cargarConductores();
+            if (esCliente && typeof refrescarFotosFicha === 'function') {
+                refrescarFotosFicha(); // las fotos subidas aquí son las del cliente
+            }
             if (typeof window.opener !== 'undefined' && window.opener !== null && typeof window.opener.refrescarTabla === 'function') {
                 window.opener.refrescarTabla();
             }
@@ -264,5 +285,89 @@ function borrarConductor(id) {
             var resp = xhr.responseJSON || {};
             Swal.fire({title: resp.message || 'No se pudo borrar el conductor.', icon: 'error', confirmButtonText: 'Cerrar'});
         });
+    });
+}
+
+/* ------------------------------------------------------------------ */
+/* FOTOS DEL DNI Y DEL CARNÉ (alta, ficha y conductores)               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Muestra u oculta el bloque de fotos según el tipo de documento: una empresa (CIF)
+ * no tiene, y el pasaporte no tiene trasera (no se marca como obligatoria).
+ */
+function actualizarFotosIdentidad(selector, tipoDocumento, sinObligatorias) {
+    var bloque = $(selector);
+    tipoDocumento = String(tipoDocumento || 'DNI').toUpperCase();
+    bloque.toggleClass('d-none', tipoDocumento === 'CIF');
+    bloque.find('[data-foto-identidad]').each(function () {
+        var clave = $(this).data('foto-identidad');
+        var obligatoria = !sinObligatorias && (clave !== 'dni_trasera' || tipoDocumento === 'DNI' || tipoDocumento === 'NIE');
+        $(this).find('.foto-requerida').toggleClass('d-none', !obligatoria);
+    });
+}
+
+/** ¿El conductor del formulario es el propio cliente? (mismo documento que el de la ficha) */
+function conductorEsElClienteFormulario() {
+    var normalizar = function (valor) { return String(valor || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+    var documento = normalizar($('#conductor_documento').val());
+    return documento !== '' && documento === normalizar($('#nif_e').val());
+}
+
+function actualizarFotosConductor() {
+    var esCliente = conductorEsElClienteFormulario();
+    actualizarFotosIdentidad('#fotos_identidad_conductor', $('#conductor_tipo_documento').val(), esCliente || !$('#conductor_activo').is(':checked'));
+    $('#conductor_fotos_ayuda').html(esCliente
+        ? '<span class="text-success"><i class="fa-solid fa-user-check"></i> El conductor es el propio cliente: se usan las fotos de la pestaña GENERAL.</span> Si sube alguna aquí, sustituye a la del cliente.'
+        : 'Foto o PDF de cada cara. El conductor no es el cliente: hay que subir sus propias fotos.');
+}
+
+/** Enlaces "Ver la actual" de las fotos del conductor que se está editando. */
+function pintarFotosActualesConductor(c) {
+    var url = 'clientes/acciones/ver_foto_identidad.php?id_cliente=' + encodeURIComponent($('#id_cliente').val())
+        + (c.es_cliente ? '' : '&id_conductor=' + encodeURIComponent(c.id_conductor));
+    $('#fotos_identidad_conductor [data-foto-identidad]').each(function () {
+        var clave = $(this).data('foto-identidad');
+        $(this).find('input[type=file]').val('');
+        $(this).find('.foto-actual').html(c.fotos && c.fotos[clave]
+            ? '<a href="' + url + '&clave=' + clave + '" target="_blank" class="text-success"><i class="fa-solid fa-circle-check"></i> Ver la actual</a>'
+              + (c.es_cliente ? ' <span class="text-muted">(del cliente)</span>' : '')
+            : '');
+    });
+}
+
+/** Celda "Fotos" de la tabla de conductores: completas, del cliente o las que faltan. */
+function fotosConductorCelda(c) {
+    var faltan = c.fotos_faltan || [];
+    if (faltan.length) {
+        var nombres = {dni_frontal: 'DNI frontal', dni_trasera: 'DNI trasera', carnet_frontal: 'carné frontal', carnet_trasera: 'carné trasera'};
+        return '<span class="badge bg-warning text-dark" title="Faltan: ' + escaparHtml(faltan.map(function (k) { return nombres[k] || k; }).join(', ')) + '">'
+            + '<i class="fa-solid fa-triangle-exclamation"></i> Faltan ' + faltan.length + '</span>';
+    }
+    return '<span class="badge bg-success"><i class="fa-solid fa-id-card"></i> ' + (c.es_cliente ? 'Las del cliente' : 'Completas') + '</span>';
+}
+
+/**
+ * Vuelve a pintar el bloque de fotos de la pestaña GENERAL (tras subirlas al guardar
+ * el cliente o desde un conductor que es el propio cliente).
+ */
+function refrescarFotosFicha() {
+    var idCliente = $('#id_cliente').val();
+    if (!idCliente || !$('#fotos_identidad_ficha').length) {
+        return;
+    }
+    $.getJSON('clientes/acciones/listar_fotos_identidad.php', {id_cliente: idCliente, _: Date.now()}, function (resp) {
+        if (!resp.success) {
+            return;
+        }
+        var url = 'clientes/acciones/ver_foto_identidad.php?id_cliente=' + encodeURIComponent(idCliente);
+        $('#fotos_identidad_ficha [data-foto-identidad]').each(function () {
+            var clave = $(this).data('foto-identidad');
+            $(this).find('input[type=file]').val('');
+            $(this).find('.foto-actual').html(resp.fotos[clave]
+                ? '<a href="' + url + '&clave=' + clave + '" target="_blank" class="text-success"><i class="fa-solid fa-circle-check"></i> Ver la actual</a> <span class="text-muted">(suba otra para cambiarla)</span>'
+                : '');
+        });
+        $('#fotos_identidad_ficha .aviso-fotos-faltan').toggleClass('d-none', !resp.faltan.length);
     });
 }

@@ -1,5 +1,6 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 // Incluido desde clientes/body_editar_cliente.php.
+require_once __DIR__ . "/../../includes/fotos_identidad.php";
 // Los campos del formulario de conductor NO llevan "name": están dentro de
 // #form_editar_cliente y no deben enviarse al guardar el cliente. El JS
 // (clientes/conductores.js) los recoge por id.
@@ -47,7 +48,8 @@ $puedeEditarConductor = comprobarPermiso('editar_conductor-cliente');
                 </div>
                 <div class="col-md-2 mb-1">
                     <label for="conductor_tipo_documento" class="form-label">Tipo documento:</label>
-                    <select class="form-select form-select-sm" id="conductor_tipo_documento">
+                    <select class="form-select form-select-sm" id="conductor_tipo_documento"
+                            onchange="actualizarFotosConductor()">
                         <?php foreach (TIPOS_DOCUMENTO_CONDUCTOR as $tipoDocumento): ?>
                             <option value="<?= $tipoDocumento ?>"><?= $tipoDocumento ?></option>
                         <?php endforeach; ?>
@@ -55,7 +57,8 @@ $puedeEditarConductor = comprobarPermiso('editar_conductor-cliente');
                 </div>
                 <div class="col-md-2 mb-1">
                     <label for="conductor_documento" class="form-label">Nº documento<span class="required">*</span>:</label>
-                    <input type="text" class="form-control form-control-sm" id="conductor_documento" maxlength="20">
+                    <input type="text" class="form-control form-control-sm" id="conductor_documento" maxlength="20"
+                           onchange="actualizarFotosConductor()">
                 </div>
                 <div class="col-md-2 mb-1">
                     <label for="conductor_nacionalidad" class="form-label">Nacionalidad:</label>
@@ -80,7 +83,7 @@ $puedeEditarConductor = comprobarPermiso('editar_conductor-cliente');
                     <label class="form-check-label" for="conductor_principal">Conductor principal</label>
                 </div>
                 <div class="col-md-2 mb-1 mt-4">
-                    <input class="form-check-input" type="checkbox" id="conductor_activo" checked>
+                    <input class="form-check-input" type="checkbox" id="conductor_activo" checked onchange="actualizarFotosConductor()">
                     <label class="form-check-label" for="conductor_activo">Activo</label>
                 </div>
 
@@ -104,6 +107,13 @@ $puedeEditarConductor = comprobarPermiso('editar_conductor-cliente');
                 <div class="col-md-2 mb-1">
                     <label for="conductor_carnet_fecha_caducidad" class="form-label">Caducidad carné:</label>
                     <input type="date" class="form-control form-control-sm" id="conductor_carnet_fecha_caducidad">
+                </div>
+                <div class="col-md-12 mb-2" id="fotos_identidad_conductor">
+                    <div class="border rounded p-2">
+                        <div class="fw-bold small mb-1"><i class="fa-solid fa-id-card"></i> Fotos del documento y del carné del conductor</div>
+                        <div class="small text-muted mb-2" id="conductor_fotos_ayuda">Foto o PDF de cada cara.</div>
+                        <?= fotosIdentidadCampos('conductor_foto_', null) ?>
+                    </div>
                 </div>
                 <div class="col-md-12 mb-1">
                     <label for="conductor_obs" class="form-label">Observaciones:</label>
@@ -132,11 +142,12 @@ $puedeEditarConductor = comprobarPermiso('editar_conductor-cliente');
                 <th>Antigüedad</th>
                 <th>Caducidad</th>
                 <th>Contacto</th>
+                <th>Fotos</th>
                 <th class="text-end">Acciones</th>
             </tr>
             </thead>
             <tbody>
-            <tr><td colspan="8" class="text-center text-muted">Cargando conductores...</td></tr>
+            <tr><td colspan="9" class="text-center text-muted">Cargando conductores...</td></tr>
             </tbody>
         </table>
     </div>

@@ -1,5 +1,6 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/conex.php";
+require_once __DIR__ . "/../../includes/fotos_identidad.php";
 requerirPermiso('borrar_conductor-cliente');
 
 header('Content-Type: application/json; charset=utf-8');
@@ -46,6 +47,11 @@ try {
     error_log('borrar_conductor: ' . $e->getMessage());
     echo json_encode(['success' => false, 'message' => 'No se pudo borrar el conductor.']);
     exit;
+}
+
+// Borrado del todo: fuera también sus fotos (si solo se da de baja, se conservan).
+if ($enReservas === 0) {
+    fotosIdentidadBorrarConductor($idCliente, $idConductor);
 }
 
 echo json_encode(['success' => true, 'message' => $enReservas > 0

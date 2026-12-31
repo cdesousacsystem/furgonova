@@ -1,7 +1,8 @@
 <?php require_once __DIR__ . '/../includes/auth_ajax.php';
 require_once __DIR__ . "/../includes/validaciones.php";
+require_once __DIR__ . "/../includes/fotos_identidad.php";
 requerirPermiso('crear_cliente');
-// Alta de cliente. Los datos financieros, de factura, conductores y documentación
+// Alta de cliente, con las fotos del DNI y del carné. Los datos financieros, de factura, conductores y documentación
 // se completan en la ficha, que se abre al guardar.
 ?>
 <form enctype="multipart/form-data" id="form_crear_cliente" onsubmit="return false;">
@@ -30,7 +31,8 @@ requerirPermiso('crear_cliente');
 
         <div class="col-md-2 mb-1">
             <label for="tipo_documento" class="form-label">Tipo documento:</label>
-            <select class="form-select form-select-sm" id="tipo_documento" name="tipo_documento">
+            <select class="form-select form-select-sm" id="tipo_documento" name="tipo_documento"
+                    onchange="actualizarFotosIdentidad('#fotos_identidad_alta', this.value)">
                 <?php foreach (TIPOS_DOCUMENTO_CLIENTE as $tipoDocumento): ?>
                     <option value="<?= $tipoDocumento ?>"><?= $tipoDocumento ?></option>
                 <?php endforeach; ?>
@@ -106,6 +108,15 @@ requerirPermiso('crear_cliente');
         <div class="col-md-6 mb-1">
             <label for="obs" class="form-label">Observaciones:</label>
             <textarea class="form-control form-control-sm" id="obs" name="obs" rows="3"></textarea>
+        </div>
+
+        <div class="col-md-12 mt-2" id="fotos_identidad_alta">
+            <div class="border rounded p-2">
+                <div class="fw-bold small mb-1"><i class="fa-solid fa-id-card"></i> Fotos del documento y del carné de conducir</div>
+                <div class="small text-muted mb-2">Foto o PDF de cada cara. Si el cliente es una empresa (CIF), las fotos se piden a cada conductor.</div>
+                <input type="hidden" name="con_fotos_identidad" value="1">
+                <?= fotosIdentidadCampos('alta_foto_', 'foto_') ?>
+            </div>
         </div>
     </div>
 </form>

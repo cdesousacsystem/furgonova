@@ -1,6 +1,7 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/conex.php";
 require_once __DIR__ . "/../../includes/clientes.php";
+require_once __DIR__ . "/../../includes/fotos_identidad.php";
 requerirPermiso('editar_conductor-cliente');
 
 header('Content-Type: application/json; charset=utf-8');
@@ -12,6 +13,12 @@ if ($idConductor <= 0) {
     exit;
 }
 [$c, $error] = conductorLeerFormulario($conex, $_POST, $idCliente, $idConductor);
+if ($error !== null) {
+    echo json_encode(['success' => false, 'message' => $error]);
+    exit;
+}
+
+[$fotos, $esCliente, $error] = conductorFotosLeer($conex, $_FILES, $idCliente, $idConductor, $c);
 if ($error !== null) {
     echo json_encode(['success' => false, 'message' => $error]);
     exit;
@@ -37,8 +44,11 @@ try {
         $idConductor, $idCliente
     );
     $stmt->execute();
+    if ($fotos && !fotosIdentidadGuardar($idCliente, $esCliente ? 0 : $idConductor, $fotos)) {
+        throw new RuntimeException('no se pudieron guardar las fotos');
+    }
     $conex->commit();
-} catch (mysqli_sql_exception $e) {
+} catch (mysqli_sql_exception | RuntimeException $e) {
     $conex->rollback();
     error_log('editar_conductor: ' . $e->getMessage());
     echo json_encode(['success' => false, 'message' => 'No se pudo guardar el conductor.']);

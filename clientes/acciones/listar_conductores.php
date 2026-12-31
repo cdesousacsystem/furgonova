@@ -1,6 +1,7 @@
 <?php require_once __DIR__ . '/../../includes/auth_ajax.php';
 require_once __DIR__ . "/../../includes/conex.php";
 require_once __DIR__ . "/../../includes/validaciones.php";
+require_once __DIR__ . "/../../includes/fotos_identidad.php";
 requerirAlgunPermiso(['ver_submenu_clientes_listado-de-clientes', 'crear_reserva', 'editar_reserva']);
 
 header('Content-Type: application/json; charset=utf-8');
@@ -28,6 +29,13 @@ $stmt->bind_param('i', $idCliente);
 $stmt->execute();
 $resultado = $stmt->get_result();
 
+// Documento del cliente: el conductor que lo comparte es el propio cliente y usa sus fotos.
+$stmt = $conex->prepare("SELECT cif FROM clientes WHERE codigo_cliente = ?");
+$stmt->bind_param('i', $idCliente);
+$stmt->execute();
+$documentoCliente = (string)($stmt->get_result()->fetch_row()[0] ?? '');
+$fotosCliente = fotosIdentidadExistentes($idCliente);
+
 $hoy = new DateTime('today');
 $conductores = [];
 while ($fila = $resultado->fetch_assoc()) {
@@ -53,6 +61,11 @@ while ($fila = $resultado->fetch_assoc()) {
     }
     $fila['estado_carnet'] = $estado;
     $fila['dias_para_caducar'] = $diasParaCaducar;
+    // Fotos: [clave => true/false]; las del cliente si es él. Faltan: las obligatorias que no están.
+    $fila['es_cliente'] = $documentoCliente !== '' && $fila['documento'] === $documentoCliente;
+    $fotos = $fila['es_cliente'] ? $fotosCliente : fotosIdentidadExistentes($idCliente, $fila['id_conductor']);
+    $fila['fotos'] = array_map(fn($ruta) => $ruta !== null, $fotos);
+    $fila['fotos_faltan'] = array_values(array_filter(fotosIdentidadRequeridas((string)$fila['tipo_documento']), fn($clave) => $fotos[$clave] === null));
     $conductores[] = $fila;
 }
 
