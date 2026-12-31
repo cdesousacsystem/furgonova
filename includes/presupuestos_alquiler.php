@@ -128,6 +128,9 @@ function presupuestoLeerFormulario(mysqli $conex, array $entrada): array
         if ($c['contacto_nombre'] === '') {
             return [[], 'Elija el cliente o, si todavía no lo es, escriba a nombre de quién es el presupuesto.'];
         }
+        if ($c['contacto_email'] === '') {
+            return [[], 'Sin cliente, el email de contacto es obligatorio: es adonde se envía el presupuesto.'];
+        }
     } else {
         $stmt = $conex->prepare("SELECT 1 FROM clientes WHERE codigo_cliente = ?");
         $stmt->bind_param('i', $c['codigo_cliente']);

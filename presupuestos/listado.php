@@ -40,7 +40,13 @@
             <div class="modal-footer">
                 <div class="w-100 d-flex justify-content-between">
                     <button type="button" class="btn btn-danger" data-bs-dismiss="modal"><i class="fa-solid fa-xmark"></i>&nbsp;Cancelar</button>
-                    <button type="button" class="btn btn-success" id="btn_modal_nuevo_presupuesto" onclick="guardarPresupuesto()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Guardar</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary" onclick="guardarPresupuesto(true)"
+                                title="Guarda el presupuesto y envía el PDF al email del cliente (o al de contacto)">
+                            <i class="fa-solid fa-envelope"></i>&nbsp;Guardar y enviar por email
+                        </button>
+                        <button type="button" class="btn btn-success" id="btn_modal_nuevo_presupuesto" onclick="guardarPresupuesto()"><i class="fa-solid fa-floppy-disk"></i>&nbsp;Guardar</button>
+                    </div>
                 </div>
             </div>
         </div>

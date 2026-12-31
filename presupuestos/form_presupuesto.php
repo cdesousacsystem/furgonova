@@ -82,7 +82,7 @@ $lineasJs = array_map(fn($l) => [
                     </div>
                     <div class="col-md-7">
                         <input type="email" class="form-control form-control-sm" id="pre_contacto_email" name="contacto_email" maxlength="150"
-                               placeholder="Email" value="<?= $h($p['contacto_email'] ?? '') ?>">
+                               placeholder="Email *" value="<?= $h($p['contacto_email'] ?? '') ?>">
                     </div>
                 </div>
             </div>

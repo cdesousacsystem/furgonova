@@ -24,4 +24,8 @@ if ($p['estado'] === 'aceptado') {
     echo '<div class="alert alert-warning py-2"><i class="fa-solid fa-clock"></i> La validez terminó el '
         . date('d/m/Y', strtotime($p['fecha_validez'])) . '. Aún se puede aceptar o ampliar la validez.</div>';
 }
+if ($p['fecha_envio']) {
+    echo '<div class="alert alert-info py-2" id="pre_aviso_envio"><i class="fa-solid fa-envelope-circle-check"></i> Enviado por email a <b>'
+        . htmlspecialchars($p['email_envio'], ENT_QUOTES, 'UTF-8') . '</b> el ' . date('d/m/Y H:i', strtotime($p['fecha_envio'])) . '.</div>';
+}
 include __DIR__ . '/form_presupuesto.php';

@@ -100,11 +100,15 @@ function modalNuevoPresupuesto(opciones) {
     });
 }
 
-/** CREAR: guarda el alta y abre el presupuesto creado. */
-function guardarPresupuesto() {
+/** CREAR: guarda el alta y abre el presupuesto creado. enviar: además, lo envía por email en PDF. */
+function guardarPresupuesto(enviar) {
     enviarPresupuesto('presupuestos/acciones/crear_presupuesto.php', function (resp) {
         $('#modal_nuevo_presupuesto').modal('hide');
         refrescarPresupuestos();
+        if (enviar === true) {
+            emailPresupuesto(resp.ultimoId, () => modalEditarPresupuesto(resp.ultimoId), resp.message);
+            return;
+        }
         Swal.fire({title: resp.message, icon: 'success', timer: 1500, showConfirmButton: false});
         setTimeout(() => modalEditarPresupuesto(resp.ultimoId), 400);
     });
@@ -143,6 +147,11 @@ function editarPresupuesto(alTerminar) {
 }
 
 function enviarPresupuesto(url, alGuardar) {
+    if (!$('#pre_cliente').val() && !$.trim($('#pre_contacto_email').val()) && $.trim($('#pre_contacto_nombre').val())) {
+        Swal.fire({title: 'Sin cliente, el email de contacto es obligatorio: es adonde se envía el presupuesto.', icon: 'error', confirmButtonText: 'Cerrar'})
+            .then(() => $('#pre_contacto_email').trigger('focus'));
+        return;
+    }
     if (!$('#pre_cliente').val() && !$.trim($('#pre_contacto_nombre').val())) {
         Swal.fire({title: 'Elija el cliente o, si todavía no lo es, escriba a nombre de quién es el presupuesto.', icon: 'error', confirmButtonText: 'Cerrar'})
             .then(() => $('#pre_contacto_nombre').trigger('focus'));
@@ -472,6 +481,9 @@ function pintarAccionesPresupuesto(id, form) {
         }));
     }
     caja.append(boton('btn-outline-dark', 'fa-file-pdf', 'PDF', () => pdfPresupuesto(id)));
+    if (PRESUPUESTO_CONFIG.puedeCrear || PRESUPUESTO_CONFIG.puedeEditar) {
+        caja.append(boton('btn-outline-primary', 'fa-envelope', 'Enviar por email', () => enviarEmailPresupuestoAbierto(id)));
+    }
     if (PRESUPUESTO_CONFIG.puedeBorrar && (estado === 'pendiente' || estado === 'rechazado')) {
         caja.append(boton('btn-outline-danger', 'fa-trash-can', '', () => borrarPresupuesto(id), 'Borrar el presupuesto'));
     }
@@ -663,3 +675,77 @@ window.clienteCreadoDesdeVentana = function (id, nombre) {
         icon: 'success', confirmButtonText: 'Entendido'
     });
 };
+/* ---------------------------------------------------------------------- */
+/* ENVIAR POR EMAIL                                                        */
+/* ---------------------------------------------------------------------- */
+
+/** Desde el presupuesto abierto: si se puede cambiar, se guarda antes (el PDF sale con lo que se ve). */
+function enviarEmailPresupuestoAbierto(id) {
+    var recargar = () => modalEditarPresupuesto(id);
+    if (formularioPresupuesto().attr('data-editable') != 1) {
+        emailPresupuesto(id, recargar);
+        return;
+    }
+    editarPresupuesto(() => emailPresupuesto(id, recargar));
+}
+
+/**
+ * Pregunta a qué email enviarlo (por defecto, el del cliente o el de contacto) y con qué
+ * mensaje, y envía el PDF. alTerminar se llama al acabar (enviado o no). aviso: texto
+ * previo (p. ej. "Presupuesto creado").
+ */
+function emailPresupuesto(id, alTerminar, aviso) {
+    var terminar = typeof alTerminar === 'function' ? alTerminar : function () {};
+    $.post('presupuestos/acciones/enviar_presupuesto.php', {id_presupuesto: id, solo_destinatario: 1}, null, 'json').done(function (d) {
+        if (!d.success) {
+            Swal.fire({title: d.message, icon: 'error', confirmButtonText: 'Cerrar'}).then(terminar);
+            return;
+        }
+        var envioAnterior = d.fecha_envio
+            ? '<div class="small text-muted mb-2">Ya se envió a ' + preTexto(d.email_envio) + ' el ' + preFechaHora(d.fecha_envio) + '.</div>' : '';
+        Swal.fire({
+            title: 'Enviar el presupuesto ' + preTexto(d.numero),
+            html: (aviso ? '<div class="alert alert-success py-1 small">' + preTexto(aviso) + '</div>' : '') + envioAnterior +
+                '<div class="text-start">' +
+                '<label class="form-label small mb-1" for="swal_email_presupuesto">Email' + (d.nombre ? ' de ' + preTexto(d.nombre) : '') + ':</label>' +
+                '<input type="email" id="swal_email_presupuesto" class="form-control mb-2" value="' + preTexto(d.email || '') + '">' +
+                '<label class="form-label small mb-1" for="swal_mensaje_presupuesto">Mensaje <small class="text-muted">(opcional, se añade al texto del email)</small>:</label>' +
+                '<textarea id="swal_mensaje_presupuesto" class="form-control" rows="3" maxlength="2000"></textarea>' +
+                '<div class="small text-muted mt-2"><i class="fa-solid fa-paperclip"></i> Se adjunta el presupuesto en PDF.</div>' +
+                '</div>',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: '<i class="fa-solid fa-paper-plane"></i> Enviar',
+            cancelButtonText: 'No enviar',
+            showLoaderOnConfirm: true,
+            didOpen: () => $('#swal_email_presupuesto').trigger('focus'),
+            preConfirm: function () {
+                var email = $.trim($('#swal_email_presupuesto').val());
+                if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+                    Swal.showValidationMessage('Escriba un email válido.');
+                    return false;
+                }
+                return $.post('presupuestos/acciones/enviar_presupuesto.php', {
+                    id_presupuesto: id, email: email, mensaje: $('#swal_mensaje_presupuesto').val()
+                }, null, 'json').then(function (r) {
+                    if (!r.success) {
+                        Swal.showValidationMessage(preTexto(r.message));
+                        return false;
+                    }
+                    return r;
+                }, function () {
+                    Swal.showValidationMessage('No se pudo enviar el email.');
+                    return false;
+                });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then(function (resultado) {
+            if (resultado.isConfirmed && resultado.value) {
+                refrescarPresupuestos();
+                Swal.fire({title: resultado.value.message, icon: 'success', timer: 2000, showConfirmButton: false}).then(terminar);
+            } else {
+                terminar();
+            }
+        });
+    }).fail(xhr => errorAjaxPresupuesto(xhr, 'No se pudo preparar el envío.'));
+}
