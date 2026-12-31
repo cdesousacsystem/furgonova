@@ -194,9 +194,6 @@ $badgeSolicitudes = $solicitudes > 0
                     comprobarPermiso('ver_submenu_inicio_tareas') ? topbarBoton('inicio.php?page=tareas/listado', 'fa-solid fa-tasks', 'Tareas', '&nbsp;', $badgeTareas) : '',
                     comprobarPermiso('ver_submenu_inicio_calendario-de-tareas') ? topbarBoton('inicio.php?page=calendario_tareas/listado', 'fa-solid fa-calendar-days', 'Calendario', 'de tareas') : '',
                 ]);
-                echo topbarGrupo('Flota', [
-                    comprobarPermiso('ver_submenu_flota_mantenimientos') ? topbarBoton('inicio.php?page=mantenimientos/listado&amp;vista=vencimientos', 'fa-solid fa-bell', 'Vencimientos', 'de la flota', $badgeVencimientos) : '',
-                ]);
                 ?>
             </div>
         </div>
