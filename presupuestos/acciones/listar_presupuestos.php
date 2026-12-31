@@ -6,11 +6,12 @@ requerirPermiso('ver_submenu_reservas_presupuestos');
 header('Content-Type: application/json; charset=utf-8');
 
 // Listado. Filtros: ?estado= (pendiente, aceptado, rechazado o caducado), ?desde= y ?hasta= (fecha del presupuesto),
-// ?codigo_cliente=N.
+// ?codigo_cliente=N, ?sin_cliente=1 (los que aún no están vinculados a un cliente).
 $estado = (string)($_GET['estado'] ?? '');
 $desde = fechaYmdONull($_GET['desde'] ?? '') ?? '0000-01-01';
 $hasta = fechaYmdONull($_GET['hasta'] ?? '') ?? '9999-12-31';
 $cliente = (int)($_GET['codigo_cliente'] ?? 0);
+$filtroSinCliente = !empty($_GET['sin_cliente']) ? 'AND p.codigo_cliente IS NULL' : '';
 $filtroEstado = [
     'pendiente' => "p.estado = 'pendiente' AND (p.fecha_validez IS NULL OR p.fecha_validez >= CURDATE())",
     'caducado' => "p.estado = 'pendiente' AND p.fecha_validez < CURDATE()",
@@ -21,13 +22,14 @@ $filtroEstado = [
 $stmt = $conex->prepare(
     "SELECT p.id_presupuesto, p.ejercicio, p.numero, p.fecha, p.fecha_validez, p.estado, p.codigo_cliente,
             p.fecha_recogida, p.fecha_devolucion, p.dias, p.base, p.cuota_iva, p.total, p.id_reserva,
-            TRIM(CONCAT(c.nombre, ' ', c.apellidos)) AS cliente, t.nombre AS tipo_vehiculo,
+            COALESCE(TRIM(CONCAT(c.nombre, ' ', c.apellidos)), p.contacto_nombre) AS cliente, p.contacto_telefono, p.contacto_email,
+            t.nombre AS tipo_vehiculo,
             v.matricula, CONCAT(v.marca, ' ', v.modelo) AS vehiculo
        FROM presupuestos_alquiler p
-       JOIN clientes c ON c.codigo_cliente = p.codigo_cliente
+  LEFT JOIN clientes c ON c.codigo_cliente = p.codigo_cliente
   LEFT JOIN tipos_vehiculo t ON t.id_tipo_vehiculo = p.id_tipo_vehiculo
   LEFT JOIN vehiculos v ON v.id_vehiculo = p.id_vehiculo
-      WHERE $filtroEstado AND p.fecha BETWEEN ? AND ? AND (? = 0 OR p.codigo_cliente = ?)
+      WHERE $filtroEstado AND p.fecha BETWEEN ? AND ? AND (? = 0 OR p.codigo_cliente = ?) $filtroSinCliente
    ORDER BY p.fecha DESC, p.ejercicio DESC, p.numero DESC"
 );
 $stmt->bind_param('ssii', $desde, $hasta, $cliente, $cliente);

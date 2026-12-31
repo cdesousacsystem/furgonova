@@ -53,12 +53,39 @@ $lineasJs = array_map(fn($l) => [
     <fieldset <?= $bloqueo ?>>
     <div class="row">
         <div class="col-md-6 mb-3">
-            <label for="pre_cliente" class="form-label">Cliente<span class="required">*</span>:</label>
-            <select class="form-select" id="pre_cliente" name="codigo_cliente">
-                <?php if ($cliente): ?>
-                    <option value="<?= (int)$cliente['codigo_cliente'] ?>" selected><?= $h($cliente['nombre']) ?></option>
+            <label for="pre_cliente" class="form-label">Cliente <small class="text-muted">(opcional: se puede vincular después)</small>:</label>
+            <div class="d-flex gap-2">
+                <div class="flex-grow-1">
+                    <select class="form-select" id="pre_cliente" name="codigo_cliente">
+                        <?php if ($cliente): ?>
+                            <option value="<?= (int)$cliente['codigo_cliente'] ?>" selected><?= $h($cliente['nombre']) ?></option>
+                        <?php endif; ?>
+                    </select>
+                </div>
+                <?php if ($editable && comprobarPermiso('crear_cliente')): ?>
+                    <button type="button" class="btn btn-outline-success text-nowrap" onclick="nuevoClientePresupuesto()"
+                            title="Crea el cliente en otra ventana y lo vincula a este presupuesto">
+                        <i class="fa-solid fa-user-plus"></i> Nuevo cliente
+                    </button>
                 <?php endif; ?>
-            </select>
+            </div>
+            <div class="border rounded p-2 mt-2 bg-light<?= $cliente ? ' d-none' : '' ?>" id="pre_contacto">
+                <div class="small text-muted mb-1"><i class="fa-solid fa-circle-info"></i> Sin cliente: indique a quién se hace el presupuesto. Para aceptarlo habrá que vincularlo a un cliente.</div>
+                <div class="row g-2">
+                    <div class="col-md-12">
+                        <input type="text" class="form-control form-control-sm" id="pre_contacto_nombre" name="contacto_nombre" maxlength="150"
+                               placeholder="Nombre *" value="<?= $h($p['contacto_nombre'] ?? '') ?>">
+                    </div>
+                    <div class="col-md-5">
+                        <input type="text" class="form-control form-control-sm" id="pre_contacto_telefono" name="contacto_telefono" maxlength="30"
+                               placeholder="Teléfono" value="<?= $h($p['contacto_telefono'] ?? '') ?>">
+                    </div>
+                    <div class="col-md-7">
+                        <input type="email" class="form-control form-control-sm" id="pre_contacto_email" name="contacto_email" maxlength="150"
+                               placeholder="Email" value="<?= $h($p['contacto_email'] ?? '') ?>">
+                    </div>
+                </div>
+            </div>
             <div class="small text-danger mt-1" id="pre_avisos_cliente"><?php
                 $avisos = [];
                 if ($cliente && $cliente['bloquear_ventas'] === 's') {

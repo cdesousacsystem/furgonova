@@ -143,8 +143,9 @@ function editarPresupuesto(alTerminar) {
 }
 
 function enviarPresupuesto(url, alGuardar) {
-    if (!$('#pre_cliente').val()) {
-        Swal.fire({title: 'Elija el cliente.', icon: 'error', confirmButtonText: 'Cerrar'});
+    if (!$('#pre_cliente').val() && !$.trim($('#pre_contacto_nombre').val())) {
+        Swal.fire({title: 'Elija el cliente o, si todavía no lo es, escriba a nombre de quién es el presupuesto.', icon: 'error', confirmButtonText: 'Cerrar'})
+            .then(() => $('#pre_contacto_nombre').trigger('focus'));
         return;
     }
     if (!$('#pre_tipo').val() && !$('#pre_vehiculo').val()) {
@@ -189,7 +190,9 @@ function prepararFormularioPresupuesto(modal) {
             ajax: {url: url, dataType: 'json', delay: 250, data: params => ({q: params.term || ''}), processResults: data => ({results: data})}
         }, opciones || {}));
     };
-    select2('#pre_cliente', 'clientes/acciones/select2_clientes.php', 'Nombre, documento o teléfono')
+    select2('#pre_cliente', 'clientes/acciones/select2_clientes.php', 'Sin cliente (nombre, documento o teléfono)', {allowClear: true})
+        .on('change', mostrarContactoPresupuesto)
+        .on('select2:clear', () => $('#pre_avisos_cliente').empty())
         .on('select2:select', function (e) {
             var c = e.params.data, avisos = [];
             if (c.bloquear_ventas === 's') {
@@ -496,6 +499,14 @@ function pdfPresupuesto(id) {
  * y crea la reserva confirmada.
  */
 function aceptarPresupuesto(id) {
+    if (!$('#pre_cliente').val()) {
+        Swal.fire({
+            title: 'El presupuesto no tiene cliente',
+            html: 'Para aceptarlo y crear la reserva, elija el cliente en el formulario o pulse <b>Nuevo cliente</b> para darlo de alta.',
+            icon: 'info', confirmButtonText: 'Entendido'
+        }).then(() => $('#pre_cliente').select2('open'));
+        return;
+    }
     var seguir = function () {
         var datos = {
             id_tipo_vehiculo: $('#pre_tipo').val() || 0, id_vehiculo: $('#pre_vehiculo').val() || 0,
@@ -606,3 +617,49 @@ function borrarPresupuesto(id) {
         });
     });
 }
+
+/* ---------------------------------------------------------------------- */
+/* PRESUPUESTO SIN CLIENTE Y NUEVO CLIENTE                                 */
+/* ---------------------------------------------------------------------- */
+
+/** Los datos de contacto solo se piden mientras el presupuesto no tiene cliente. */
+function mostrarContactoPresupuesto() {
+    $('#pre_contacto').toggleClass('d-none', !!$('#pre_cliente').val());
+}
+
+/**
+ * Abre el alta de cliente (con las fotos del DNI y del carné) en otra ventana. Al
+ * crearlo, esa ventana llama a clienteCreadoDesdeVentana() y queda vinculado aquí.
+ * Los datos de contacto que ya se hayan escrito se pasan al alta.
+ */
+function nuevoClientePresupuesto() {
+    sessionStorage.setItem('nuevo_cliente', true);
+    sessionStorage.setItem('nuevo_cliente_datos', JSON.stringify({
+        nombre: $.trim($('#pre_contacto_nombre').val() || ''),
+        telefono: $.trim($('#pre_contacto_telefono').val() || ''),
+        email: $.trim($('#pre_contacto_email').val() || '')
+    }));
+    var ventana = window.open('inicio.php?page=clientes/listado', '',
+        'toolbar=no,location=no,status=no,menubar=no,scrollbars=yes,resizable=yes,width=1300,height=800');
+    sessionStorage.removeItem('nuevo_cliente');
+    sessionStorage.removeItem('nuevo_cliente_datos');
+    if (!ventana) {
+        Swal.fire({title: 'El navegador ha bloqueado la ventana', text: 'Permita las ventanas emergentes de esta página e inténtelo de nuevo.', icon: 'warning', confirmButtonText: 'Cerrar'});
+    }
+}
+
+/** La llama la ventana de clientes al crear uno: se elige en el presupuesto abierto. */
+window.clienteCreadoDesdeVentana = function (id, nombre) {
+    var select = $('#pre_cliente');
+    if (!select.length || select.prop('disabled') || formularioPresupuesto().attr('data-editable') != 1) {
+        return;
+    }
+    select.find('option[value="' + parseInt(id, 10) + '"]').remove();
+    select.append(new Option(nombre, id, true, true)).trigger('change');
+    $('#pre_avisos_cliente').empty();
+    Swal.fire({
+        title: 'Cliente vinculado',
+        text: nombre + ' ya está elegido en el presupuesto. Pulse Guardar para conservarlo.',
+        icon: 'success', confirmButtonText: 'Entendido'
+    });
+};

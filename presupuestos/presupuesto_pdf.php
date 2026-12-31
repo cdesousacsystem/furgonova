@@ -81,7 +81,8 @@ ob_start();
             <div class="titulo-caja">Cliente</div>
             <b><?= $h($p['cliente']) ?></b><br>
             <?php if ($p['cliente_cif']): ?><?= $h($p['cliente_cif']) ?><br><?php endif; ?>
-            <?= $h($unir([$p['cliente_direccion'], $unir([$p['cliente_cp'], $p['cliente_poblacion']], ' '), $p['cliente_provincia']], ', ')) ?><br>
+            <?php $direccionCliente = $unir([$p['cliente_direccion'], $unir([$p['cliente_cp'], $p['cliente_poblacion']], ' '), $p['cliente_provincia']], ', '); ?>
+            <?php if ($direccionCliente !== ''): ?><?= $h($direccionCliente) ?><br><?php endif; ?>
             <span class="gris"><?= $h($unir([$p['cliente_telefono'], $p['cliente_email']])) ?></span>
         </td>
         <td style="width: 2%;"></td>

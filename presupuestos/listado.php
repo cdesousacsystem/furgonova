@@ -18,6 +18,12 @@
             </div>
             <div class="col-md-2"><input type="date" class="form-control form-control-sm" id="filtro_desde_presupuesto" title="Fecha desde"></div>
             <div class="col-md-2"><input type="date" class="form-control form-control-sm" id="filtro_hasta_presupuesto" title="Fecha hasta"></div>
+            <div class="col-md-2 d-flex align-items-center">
+                <div class="form-check m-0">
+                    <input class="form-check-input" type="checkbox" id="filtro_sin_cliente_presupuesto">
+                    <label class="form-check-label small" for="filtro_sin_cliente_presupuesto">Solo sin cliente</label>
+                </div>
+            </div>
         </div>
         <table id="tabla_presupuestos" class="table table-striped align-middle w-100"></table>
     </div>
@@ -91,14 +97,20 @@ if (comprobarPermiso('ver_reservas')) {
                 data: d => $.extend(d, {
                     estado: $('#filtro_estado_presupuesto').val(),
                     desde: $('#filtro_desde_presupuesto').val(),
-                    hasta: $('#filtro_hasta_presupuesto').val()
+                    hasta: $('#filtro_hasta_presupuesto').val(),
+                    sin_cliente: $('#filtro_sin_cliente_presupuesto').is(':checked') ? 1 : 0
                 })
             },
             order: [[1, 'desc'], [0, 'desc']],
             columns: [
                 {data: 'numero_completo', title: 'Número', render: (d, type, p) => type === 'sort' ? p.ejercicio * 100000 + parseInt(p.numero, 10) : '<b>' + preTexto(d) + '</b>'},
                 {data: 'fecha', title: 'Fecha', render: (d, type) => type === 'display' ? preFecha(d) : d},
-                {data: 'cliente', title: 'Cliente', render: $.fn.dataTable.render.text()},
+                {
+                    data: 'cliente', title: 'Cliente',
+                    render: (d, type, p) => type !== 'display' ? (d || '') : p.codigo_cliente ? preTexto(d)
+                        : preTexto(d) + ' <span class="badge bg-warning text-dark" title="Todavía no es cliente">Sin cliente</span>' +
+                          (p.contacto_telefono || p.contacto_email ? '<br><small class="text-muted">' + preTexto([p.contacto_telefono, p.contacto_email].filter(Boolean).join(' · ')) + '</small>' : '')
+                },
                 {
                     data: 'tipo_vehiculo', title: 'Vehículo',
                     render: (d, type, p) => (p.matricula ? '<span class="font-monospace fw-bold">' + preTexto(p.matricula) + '</span> ' : '') +
@@ -135,7 +147,7 @@ if (comprobarPermiso('ver_reservas')) {
             createdRow: (fila, p) => $(fila).on('dblclick', () => modalEditarPresupuesto(parseInt(p.id_presupuesto, 10))),
             language: {url: 'https://cdn.datatables.net/plug-ins/2.3.5/i18n/es-ES.json'}
         });
-        $('#filtro_estado_presupuesto, #filtro_desde_presupuesto, #filtro_hasta_presupuesto').on('change', refrescarPresupuestos);
+        $('#filtro_estado_presupuesto, #filtro_desde_presupuesto, #filtro_hasta_presupuesto, #filtro_sin_cliente_presupuesto').on('change', refrescarPresupuestos);
     });
 
     function refrescarPresupuestos() {

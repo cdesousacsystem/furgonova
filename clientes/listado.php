@@ -133,14 +133,17 @@
         const idCliente = sessionStorage.getItem('id_cliente');
         const tabInicial = sessionStorage.getItem('abrir_tab_cliente');
         const nuevoCliente = sessionStorage.getItem('nuevo_cliente');
+        // Datos con los que rellenar el alta (desde un presupuesto sin cliente).
+        const datosNuevoCliente = JSON.parse(sessionStorage.getItem('nuevo_cliente_datos') || 'null');
         sessionStorage.removeItem('id_cliente');
         sessionStorage.removeItem('abrir_tab_cliente');
         sessionStorage.removeItem('nuevo_cliente');
+        sessionStorage.removeItem('nuevo_cliente_datos');
 
         if (idCliente) {
             modalEditarCliente(idCliente, true, tabInicial);
         } else if (nuevoCliente) {
-            modalNuevoCliente(true);
+            modalNuevoCliente(true, datosNuevoCliente);
         }
 
         obtenerPreferenciasColumnas(table.DataTable());
@@ -416,7 +419,7 @@
         }
     }
 
-    function modalNuevoCliente(ventana) {
+    function modalNuevoCliente(ventana, datos) {
         if (!ventana) {
             window.open('inicio.php?page=clientes/listado', '', OPCIONES_VENTANA_FICHA);
             sessionStorage.removeItem('nuevo_cliente');
@@ -431,9 +434,22 @@
                 modal.modal('show');
                 autocompletarCodigoPostal('');
                 inicializarSelects(true, modal);
+                if (datos) {
+                    rellenarNuevoCliente(datos);
+                }
                 actualizarFotosIdentidad('#fotos_identidad_alta', $('#tipo_documento').val());
             }
         });
+    }
+
+    /** Alta desde un presupuesto: el nombre (primera palabra; el resto, apellidos), el teléfono y el email. */
+    function rellenarNuevoCliente(datos) {
+        var partes = String(datos.nombre || '').trim().split(/\s+/);
+        $('#nombre').val(partes.shift() || '');
+        $('#apellidos').val(partes.join(' '));
+        var telefono = String(datos.telefono || '');
+        $(/^[67]/.test(telefono.replace(/\D/g, '').replace(/^34/, '')) ? '#movil' : '#telefono').val(telefono);
+        $('#email').val(datos.email || '');
     }
 
     function guardarCliente() {
@@ -451,6 +467,14 @@
                     return;
                 }
                 $('#modal_nuevo_cliente').modal('hide');
+                // Si el alta se abrió desde un presupuesto, el cliente queda vinculado a él.
+                try {
+                    if (window.opener && typeof window.opener.clienteCreadoDesdeVentana === 'function') {
+                        window.opener.clienteCreadoDesdeVentana(response.ultimoId, $.trim($('#nombre').val() + ' ' + $('#apellidos').val()));
+                    }
+                } catch (e) {
+                    // la ventana del presupuesto se ha cerrado o ha cambiado de página
+                }
                 // Al crear el cliente se abre su ficha en la pestaña de conductores.
                 modalEditarCliente(response.ultimoId, true, 'conductores');
                 Swal.fire({

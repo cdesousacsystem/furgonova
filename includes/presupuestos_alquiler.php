@@ -104,7 +104,11 @@ function presupuestoLeerFormulario(mysqli $conex, array $entrada): array
     $c = [
         'fecha' => fechaYmdONull($entrada['fecha'] ?? ''),
         'fecha_validez' => fechaYmdONull($entrada['fecha_validez'] ?? ''),
-        'codigo_cliente' => (int)($entrada['codigo_cliente'] ?? 0),
+        // Sin cliente: a quién se hace (contacto_*); se vincula a un cliente después.
+        'codigo_cliente' => (int)($entrada['codigo_cliente'] ?? 0) ?: null,
+        'contacto_nombre' => mb_substr(trim((string)($entrada['contacto_nombre'] ?? '')), 0, 150, 'UTF-8'),
+        'contacto_telefono' => mb_substr(trim((string)($entrada['contacto_telefono'] ?? '')), 0, 30, 'UTF-8'),
+        'contacto_email' => mb_substr(trim((string)($entrada['contacto_email'] ?? '')), 0, 150, 'UTF-8'),
         'id_tipo_vehiculo' => (int)($entrada['id_tipo_vehiculo'] ?? 0) ?: null,
         'id_vehiculo' => (int)($entrada['id_vehiculo'] ?? 0) ?: null,
         'fecha_recogida' => fechaHoraONull($entrada['fecha_recogida'] ?? ''),
@@ -120,14 +124,20 @@ function presupuestoLeerFormulario(mysqli $conex, array $entrada): array
     if ($c['fecha_validez'] !== null && $c['fecha_validez'] < $c['fecha']) {
         return [[], 'La fecha de validez no puede ser anterior a la del presupuesto.'];
     }
-    if ($c['codigo_cliente'] <= 0) {
-        return [[], 'Elija el cliente.'];
+    if ($c['codigo_cliente'] === null) {
+        if ($c['contacto_nombre'] === '') {
+            return [[], 'Elija el cliente o, si todavía no lo es, escriba a nombre de quién es el presupuesto.'];
+        }
+    } else {
+        $stmt = $conex->prepare("SELECT 1 FROM clientes WHERE codigo_cliente = ?");
+        $stmt->bind_param('i', $c['codigo_cliente']);
+        $stmt->execute();
+        if (!$stmt->get_result()->fetch_row()) {
+            return [[], 'El cliente no existe.'];
+        }
     }
-    $stmt = $conex->prepare("SELECT 1 FROM clientes WHERE codigo_cliente = ?");
-    $stmt->bind_param('i', $c['codigo_cliente']);
-    $stmt->execute();
-    if (!$stmt->get_result()->fetch_row()) {
-        return [[], 'El cliente no existe.'];
+    if ($c['contacto_email'] !== '' && !filter_var($c['contacto_email'], FILTER_VALIDATE_EMAIL)) {
+        return [[], 'El email de contacto no es válido.'];
     }
     if ($c['id_tipo_vehiculo'] === null && $c['id_vehiculo'] === null) {
         return [[], 'Elija el tipo de vehículo (o un vehículo concreto).'];
@@ -302,12 +312,14 @@ function presupuestoSiguienteNumero(mysqli $conex, int $ejercicio): int
 function presupuestoLeer(mysqli $conex, int $idPresupuesto): ?array
 {
     $stmt = $conex->prepare(
-        "SELECT p.*, TRIM(CONCAT(c.nombre, ' ', c.apellidos)) AS cliente, c.cif AS cliente_cif, c.direccion AS cliente_direccion,
+        "SELECT p.*, COALESCE(TRIM(CONCAT(c.nombre, ' ', c.apellidos)), p.contacto_nombre) AS cliente,
+                c.cif AS cliente_cif, c.direccion AS cliente_direccion,
                 c.cp AS cliente_cp, c.poblacion AS cliente_poblacion, c.provincia AS cliente_provincia,
-                c.email AS cliente_email, COALESCE(NULLIF(c.movil, ''), c.telefono) AS cliente_telefono,
+                IF(c.codigo_cliente IS NULL, p.contacto_email, c.email) AS cliente_email,
+                IF(c.codigo_cliente IS NULL, p.contacto_telefono, COALESCE(NULLIF(c.movil, ''), c.telefono)) AS cliente_telefono,
                 t.nombre AS tipo_vehiculo, v.matricula, CONCAT(v.marca, ' ', v.modelo) AS vehiculo, r.estado AS estado_reserva
            FROM presupuestos_alquiler p
-           JOIN clientes c ON c.codigo_cliente = p.codigo_cliente
+      LEFT JOIN clientes c ON c.codigo_cliente = p.codigo_cliente
       LEFT JOIN tipos_vehiculo t ON t.id_tipo_vehiculo = p.id_tipo_vehiculo
       LEFT JOIN vehiculos v ON v.id_vehiculo = p.id_vehiculo
       LEFT JOIN reservas r ON r.id_reserva = p.id_reserva
@@ -392,6 +404,9 @@ function presupuestoAceptar(mysqli $conex, int $idPresupuesto, ?int $idVehiculo,
     }
     if ($p['estado'] !== 'pendiente') {
         return [false, 'Solo se pueden aceptar presupuestos pendientes.', null];
+    }
+    if ($p['codigo_cliente'] === null) {
+        return [false, 'El presupuesto no tiene cliente: vincúlelo a un cliente (o cree uno nuevo) y guárdelo antes de aceptarlo.', null];
     }
     $idVehiculo = $idVehiculo ?: ($p['id_vehiculo'] !== null ? (int)$p['id_vehiculo'] : null);
     if (!$idVehiculo) {
