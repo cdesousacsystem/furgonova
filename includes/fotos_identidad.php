@@ -120,7 +120,7 @@ function fotosIdentidadGuardar(int $idCliente, int $idConductor, array $subidas)
     if ($carpeta === null) {
         return false;
     }
-    documentacionCrearCarpetasIniciales($carpeta, ['DNI', 'CARNET', 'CONTRATOS']);
+    clienteDocumentacionPreparar($idCliente);
     $ok = true;
     foreach ($subidas as $clave => $archivo) {
         $base = $carpeta . fotoIdentidadRutaBase($clave, $idConductor);

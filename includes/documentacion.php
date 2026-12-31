@@ -303,3 +303,38 @@ function documentacionBorrarCarpetaFicha(string $modulo, $id): void
     }
     rmdir($carpeta);
 }
+
+/* ------------------------------------------------------------------------
+ * Documentación de los clientes
+ * --------------------------------------------------------------------- */
+
+/** Carpetas que tiene cada cliente al abrir su documentación por primera vez. */
+const CARPETAS_DOCUMENTACION_CLIENTE = ['DNI', 'CARNET', 'CONTRATOS', 'ALBARANES'];
+/** Carpetas que el cliente tiene siempre: si faltan (clientes anteriores) se crean al abrir la documentación. */
+const CARPETAS_FIJAS_DOCUMENTACION_CLIENTE = ['ALBARANES'];
+
+/** Crea la documentación del cliente (si no la tenía) y sus carpetas fijas. Devuelve la carpeta o null. */
+function clienteDocumentacionPreparar($idCliente): ?string
+{
+    $carpeta = documentacionCarpetaFicha('clientes', $idCliente);
+    if ($carpeta === null) {
+        return null;
+    }
+    documentacionCrearCarpetasIniciales($carpeta, CARPETAS_DOCUMENTACION_CLIENTE);
+    foreach (CARPETAS_FIJAS_DOCUMENTACION_CLIENTE as $subcarpeta) {
+        if (!is_dir($carpeta . $subcarpeta)) {
+            mkdir($carpeta . $subcarpeta, 0775, true);
+        }
+    }
+    return $carpeta;
+}
+
+/**
+ * Carpeta ALBARANES del cliente (absoluta, con barra final), creada si no existe.
+ * Todo lo de los albaranes ligados a un cliente (PDF, copia firmada...) se guarda aquí.
+ */
+function clienteCarpetaAlbaranes($idCliente): ?string
+{
+    $carpeta = clienteDocumentacionPreparar($idCliente);
+    return $carpeta === null ? null : $carpeta . 'ALBARANES/';
+}
