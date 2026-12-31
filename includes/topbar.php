@@ -107,7 +107,7 @@ $badgeSolicitudes = $solicitudes > 0
 </style>
 <div class="header-text m-0 p-0">
     <div class="d-flex">
-        <img src="img/favicon.svg" alt="<?php echo htmlspecialchars(APP_NOMBRE); ?>" class="mx-2 my-1"
+        <img src="img/nuevo_logo_software.png" alt="<?php echo htmlspecialchars(APP_NOMBRE); ?>" class="mx-2 my-1"
              style="width: 32px; height: 32px; object-fit: contain;">
         <h5><strong><?php echo htmlspecialchars(APP_NOMBRE); ?> </strong></h5>
         <h6 class="mt-1"> &nbsp;versión <?php echo htmlspecialchars(APP_VERSION); ?>, PHP :<?php echo phpversion(); ?></h6>

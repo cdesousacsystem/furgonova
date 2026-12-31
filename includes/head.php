@@ -3,8 +3,8 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <!-- favicon: para cambiar la marca, sustituir img/favicon.svg e img/logo_empresa.svg -->
-    <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+    <!-- favicon: el antiguo de C-System (el mismo que la pantalla de acceso) -->
+    <link rel="icon" href="img/nuevo_logo_software.png" type="image/png">
     <meta name="theme-color" content="#0b3d91">
     <meta name="application-name" content="<?php echo htmlspecialchars(APP_NOMBRE); ?>">
     <link href="includes/style.css" rel="stylesheet">
