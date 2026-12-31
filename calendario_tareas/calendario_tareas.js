@@ -57,6 +57,7 @@ $(function () {
         slotDuration: '00:15:00',  // franjas de 15 minutos, cada una con su hora (09:00, 09:15...)
         slotLabelInterval: '00:15:00',
         slotLabelFormat: {hour: '2-digit', minute: '2-digit', hour12: false},
+        allDaySlot: false,         // sin la franja de "todo el día": las tareas sin hora salen a las 9:00
         headerToolbar: {left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth'},
         buttonText: {today: 'Hoy', month: 'Mes', week: 'Semana', list: 'Lista'},
         navLinks: true,
@@ -70,7 +71,7 @@ $(function () {
         eventContent: function (arg) {
             var p = arg.event.extendedProps;
             var iniciales = inicialesTarea(p.nombre_responsable);
-            var hora = arg.timeText ? '<b>' + textoTarea(arg.timeText) + '</b> ' : '';
+            var hora = arg.timeText && !p.sin_hora ? '<b>' + textoTarea(arg.timeText) + '</b> ' : '';
             return {
                 html: '<div class="text-truncate px-1" style="font-size: .8rem;">' + hora +
                     (iniciales ? '<span class="badge bg-light text-dark me-1" title="' + textoTarea(p.nombre_responsable) + '">' + textoTarea(iniciales) + '</span>' : '') +
@@ -84,6 +85,7 @@ $(function () {
                 info.el.style.borderLeft = '4px solid ' + p.color_responsable; // el color del responsable
             }
             info.el.title = info.event.title +
+                (p.sin_hora ? '\nSin hora fija' : '') +
                 '\nResponsable: ' + (p.nombre_responsable || 'sin asignar') +
                 '\nEstado: ' + p.estado + (p.telefono ? '\nTeléfono: ' + p.telefono : '') + (p.obs ? '\n' + p.obs : '');
             info.el.addEventListener('contextmenu', e => menuTareaCalendario(e, info.event));
@@ -130,19 +132,29 @@ function moverTareaCalendario(info) {
         var z = n => String(n).padStart(2, '0');
         return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes());
     };
-    $.post('calendario_tareas/acciones/mover_tarea.php', {
+    // Una tarea sin hora movida en la vista Mes sigue sin hora (días completos, fin exclusivo);
+    // si se lleva a una franja de la vista Semana, pasa a tener esa hora.
+    var sigueSinHora = info.event.extendedProps.sin_hora && info.view.type.indexOf('dayGrid') === 0;
+    var dia = d => iso(d).substring(0, 10);
+    var diaSiguiente = d => dia(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1));
+    $.post('calendario_tareas/acciones/mover_tarea.php', sigueSinHora ? {
+        id_tarea: info.event.extendedProps.id_tarea,
+        start: dia(info.event.start),
+        end: diaSiguiente(info.event.end || info.event.start),
+        todo_el_dia: 1
+    } : {
         id_tarea: info.event.extendedProps.id_tarea,
         start: iso(info.event.start),
         end: iso(info.event.end),
-        todo_el_dia: info.event.allDay ? 1 : 0
+        todo_el_dia: 0
     }, null, 'json').done(function (r) {
         if (!r.success) {
             info.revert();
             Swal.fire({title: r.message, icon: 'error', confirmButtonText: 'Cerrar'});
             return;
         }
-        miniCalendarioTareas && miniCalendarioTareas.recargarMarcados();
-        Swal.fire({title: 'Tarea movida', text: info.event.title + ': ' + formato(info.event.start), icon: 'success', timer: 1200, showConfirmButton: false});
+        refrescarCalendarioTareas(); // para que quede con sus horas guardadas
+        Swal.fire({title: 'Tarea movida', text: info.event.title + ': ' + (sigueSinHora ? dia(info.event.start).split('-').reverse().join('/') : formato(info.event.start)), icon: 'success', timer: 1200, showConfirmButton: false});
     }).fail(function () {
         info.revert();
         Swal.fire({title: 'No se pudo mover la tarea.', icon: 'error', confirmButtonText: 'Cerrar'});

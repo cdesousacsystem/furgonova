@@ -47,19 +47,28 @@ $stmt->execute();
 
 $eventos = [];
 foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $t) {
-    // Sin horas (00:00 las dos), la tarea ocupa días completos; FullCalendar quiere el fin exclusivo.
-    $todoElDia = in_array($t['hora_ini'], [null, '', '00:00:00'], true) && in_array($t['hora_fin'], [null, '', '00:00:00'], true);
+    // El calendario no tiene franja de "todo el día": una tarea sin horas (00:00 las dos) se pone
+    // al empezar la jornada (9:00), media hora si es de un día o hasta las 20:00 del último si son varios.
+    $sinHora = in_array($t['hora_ini'], [null, '', '00:00:00'], true) && in_array($t['hora_fin'], [null, '', '00:00:00'], true);
+    $fechaFin = $t['fecha_fin'] ?: $t['fecha_ini'];
+    if ($sinHora) {
+        $inicio = $t['fecha_ini'] . 'T09:00';
+        $fin = $fechaFin > $t['fecha_ini'] ? $fechaFin . 'T20:00' : $t['fecha_ini'] . 'T09:30';
+    } else {
+        $inicio = $t['fecha_ini'] . 'T' . substr($t['hora_ini'], 0, 5);
+        $fin = $fechaFin . 'T' . substr(in_array($t['hora_fin'], [null, '', '00:00:00'], true) ? '23:59' : $t['hora_fin'], 0, 5);
+    }
     $eventos[] = [
         'id' => 'tarea-' . $t['id_tarea'],
         'title' => $t['nombre'],
-        'start' => $todoElDia ? $t['fecha_ini'] : $t['fecha_ini'] . 'T' . substr($t['hora_ini'], 0, 5),
-        'end' => $todoElDia ? date('Y-m-d', strtotime($t['fecha_fin'] . ' +1 day'))
-            : $t['fecha_fin'] . 'T' . substr(in_array($t['hora_fin'], [null, '', '00:00:00'], true) ? '23:59' : $t['hora_fin'], 0, 5),
-        'allDay' => $todoElDia,
+        'start' => $inicio,
+        'end' => $fin,
+        'allDay' => false,
         'color' => COLORES_ESTADO_TAREA[$t['estado']] ?? '#0d6efd',
         'extendedProps' => [
             'id_tarea' => (int)$t['id_tarea'],
             'estado' => $t['estado'],
+            'sin_hora' => $sinHora,
             'responsable' => (int)$t['responsable'],
             'nombre_responsable' => $t['nombre_responsable'] ?? '',
             'color_responsable' => $t['color_responsable'] ?: '',
